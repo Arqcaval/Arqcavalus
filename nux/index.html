@@ -107,7 +107,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
   <div>
     <h2>Mis presets</h2>
     <div class="list" id="lib"></div>
-    <div class="tools"><button id="exp">Exportar banco</button><button id="imp">Importar banco</button></div>
+    <div class="tools"><button id="share">Compartir banco</button><button id="exp">Exportar banco</button><button id="imp">Importar banco</button></div>
     <input type="file" id="file" accept=".json" hidden>
   </div>
   <div>
@@ -444,14 +444,45 @@ $('exp').onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.st
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const j=JSON.parse(await f.text()),s=(j.sounds||[]).filter(okSound);if(!s.length)throw 0;let n=0;
-    for(const x of s){if(!lib.some(y=>y.name===x.name)){lib.push({name:x.name,d:x.d});n++}}
-    store('nux.lib',lib);draw();say(n+' presets agregados.'+(n<s.length?' Los que ya tenías con el mismo nombre no los toqué.':''))}
+  try{const s=(JSON.parse(await f.text()).sounds||[]).filter(okSound);if(!s.length)throw 0;merge(s)}
   catch{say('Ese archivo no es un banco de esta página.',true)}};
+/* Une presets que llegan de fuera: agrega los nuevos y pregunta antes de cambiar los que ya existen */
+function merge(s){
+  const fresh=[],changed=[];
+  for(const x of s){const name=x.name.trim().slice(0,40)||'Sin nombre',y=lib.find(y=>y.name===name),v={name,d:x.d.slice()};
+    if(!y){if(!fresh.some(z=>z.name===name))fresh.push(v)}else if(String(y.d)!==String(x.d))changed.push([y,v])}
+  const swap=changed.length>0&&confirm('Estos ya los tienes, pero con otros ajustes:\n\n'+changed.map(c=>c[1].name).join('\n')+'\n\n¿Los reemplazo con los que llegaron?');
+  if(swap)for(const[y,v]of changed)y.d=v.d;
+  lib.push(...fresh);const ok=store('nux.lib',lib);draw();
+  if(!ok)return say('No pude guardar los presets en este navegador.',true);
+  const t=[];if(fresh.length)t.push(fresh.length+(fresh.length>1?' presets agregados':' preset agregado'));if(swap)t.push(changed.length+(changed.length>1?' actualizados':' actualizado'));
+  say(t.length?t.join(' y ')+'.':'No había nada nuevo: tu banco quedó igual.')}
+/* El banco viaja dentro del enlace, después del #, y no pasa por ningún servidor. Por preset: largo del nombre, nombre y 36 valores */
+const pack=s=>{const t=new TextEncoder(),b=[1];for(const x of s){const n=t.encode(x.name);b.push(n.length,...n,...x.d)}
+  return btoa(b.map(c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unpack=c=>{const b=Uint8Array.from(atob(c.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)),t=new TextDecoder(),o=[];if(b[0]!==1)throw 0;
+  for(let i=1;i<b.length;){const n=b[i++],s={name:t.decode(b.slice(i,i+n)),d:Array.from(b.slice(i+n,i+n+36))};i+=n+36;if(!okSound(s))throw 0;o.push(s)}
+  if(!o.length)throw 0;return o};
+const copy=async u=>{try{await navigator.clipboard.writeText(u);return true}catch{prompt('Copia este enlace:',u);return false}};
+$('share').onclick=async()=>{
+  const own=lib.filter(s=>!FACT.some(f=>f.name===s.name&&String(f.d)===String(s.d)));
+  if(!own.length)return say('Solo tienes los presets que ya vienen en la página, y esos salen en todos tus dispositivos. Guarda uno tuyo y compártelo.');
+  const u=location.href.split('#')[0]+'#banco='+pack(own),n=own.length+(own.length>1?' presets tuyos':' preset tuyo');
+  if(navigator.share)try{await navigator.share({title:'Mi banco NUX',url:u});return say('Enlace compartido con '+n+'.')}catch(e){if(e.name==='AbortError')return}
+  if(await copy(u))say('Enlace copiado con '+n+'. Pégalo en tu otro dispositivo.')};
+function arrive(){
+  const m=location.hash.match(/^#banco=([\w-]+)$/);if(!m)return;
+  let s;try{s=unpack(m[1])}catch{history.replaceState(null,'',location.pathname+location.search);return say('Ese enlace llegó incompleto. Compártelo otra vez.',true)}
+  if(!navigator.bluetooth){const u=location.href;say('Traes '+s.length+(s.length>1?' presets':' preset')+', pero este navegador no conecta con el NUX. Copia el enlace y pégalo en Bluefy (en una computadora, en Chrome). ',true);
+    return $('msg').append(el('button',{textContent:'Copiar enlace',onclick:async e=>{if(await copy(u))e.target.textContent='Copiado'}}))}
+  history.replaceState(null,'',location.pathname+location.search);
+  if(confirm('Este enlace trae '+s.length+(s.length>1?' presets':' preset')+':\n\n'+s.slice(0,12).map(x=>x.name).join('\n')+(s.length>12?'\n…':'')+'\n\n¿Los sumo a tu banco?'))merge(s)}
+addEventListener('hashchange',arrive);
 $('keysty').append(...Object.entries(STYLE).map(([k,v])=>el('div',{},el('dt',{className:'sty'},el('i',{textContent:k})),el('dd',{textContent:v}))));
 $('keymark').append(...Object.entries(MARK).map(([k,v])=>el('div',{},el('dt',{className:'mark',textContent:k}),el('dd',{textContent:v}))));
 $('conn').onclick=connect;
 draw();
+arrive();
 </script>
 </body>
 </html>
