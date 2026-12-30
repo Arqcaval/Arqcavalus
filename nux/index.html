@@ -72,6 +72,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 .size{font-weight:700;font-size:16px;display:flex;gap:10px;align-items:center}
 .mark{flex:none;padding:3px 9px;border-radius:5px;background:#141211;color:#f5f0e8;border:1px solid #ffffff59;font-weight:750;font-size:15px;line-height:1.2}
 .sty{display:flex;gap:5px}.sty i{font-style:normal;font-weight:700;font-size:13px;line-height:1.2;padding:3px 7px;border-radius:20px;background:#f5f0e8;color:#1b1816}
+#sync{margin-top:14px;color:var(--dim);font-size:15px}#sync summary{cursor:pointer;padding:8px 0;color:var(--ink)}#sync summary .bad{color:var(--warn)}#sync input{width:100%;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:16px;color:var(--ink)}
 #key{margin-top:22px;color:var(--dim)}#key summary{cursor:pointer;padding:10px 0;color:var(--ink);font-weight:600}
 #key dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px 16px;margin:6px 0 16px}#key dl div{display:flex;gap:9px;align-items:center}#key dt{flex:none;min-width:38px;text-align:center}#key dd{margin:0}
 .cloth{position:relative}.cloth .mark{position:absolute;right:10px;bottom:10px}
@@ -108,6 +109,11 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
     <h2>Mis presets</h2>
     <div class="list" id="lib"></div>
     <div class="tools"><button id="share">Compartir banco</button><button id="exp">Exportar banco</button><button id="imp">Importar banco</button></div>
+    <details id="sync"><summary>Sincronizar: <span id="syncst">apagado</span></summary>
+      <div id="syncoff"><label for="synckey">Pega aquí tu clave de GitHub. Se queda solo en este navegador.</label>
+        <input id="synckey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><div class="tools"><button id="syncgo">Activar</button></div></div>
+      <div id="syncon" hidden>Tu banco se guarda solo en internet y aparece en tus otros dispositivos.<div class="tools"><button id="syncnow">Sincronizar ahora</button><button id="syncout">Quitar la clave de aquí</button></div></div>
+    </details>
     <input type="file" id="file" accept=".json" hidden>
   </div>
   <div>
@@ -202,7 +208,8 @@ const LEVEL={"Solo veloz (púa suave)":[61,51],"En la ciudad de la furia (Soda S
 const OLD=structuredClone(FACT);for(const s of FACT)[s.d[11],s.d[18]]=LEVEL[s.name];
 /* ---------- Guardado local ---------- */
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+let onBank=null;
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(k==='nux.lib'&&onBank)onBank();return true}catch{return false}};
 const okSound=s=>s&&typeof s.name==='string'&&Array.isArray(s.d)&&s.d.length===36&&s.d.every(n=>Number.isInteger(n)&&n>=0&&n<=127)
   &&SLOTS.every(x=>x.ty==null||s.d[x.ty]<x.fx.length);
 let lib=load('nux.lib',null); if(!Array.isArray(lib)||!lib.every(okSound))lib=structuredClone(FACT);
@@ -293,12 +300,14 @@ const ampName=d=>fxOf(d,SLOTS[2])[0];
 const slotName=i=>{const d=nux[i];if(!d)return'';const n=names[i];if(n&&okSound(n)&&same(n.d,d))return n.name;
   const m=lib.find(s=>same(s.d,d))||OLD.find(s=>same(s.d,d));return m?m.name:''};
 function openSlot(i){cur={name:slotName(i)||'NUX '+(i+1),d:nux[i].slice()};sel={slot:i};draw()}
-function draw(){
+function drawLib(){
   $('lib').replaceChildren(...lib.map((s,i)=>{
     const b=el('button',{className:'pick',disabled:busy,onclick:()=>{cur=structuredClone(s);sel={lib:i};draw();play()}},s.name,el('small',{textContent:ampName(s.d)}));
     b.setAttribute('aria-pressed',sel.lib===i);
     const x=el('button',{className:'del',textContent:'✕',disabled:busy,onclick:()=>{if(confirm('¿Borrar "'+s.name+'" de tu banco?')){lib.splice(i,1);store('nux.lib',lib);sel={};draw()}}});
-    x.setAttribute('aria-label','Borrar '+s.name);return el('div',{className:'row'},b,x)}));
+    x.setAttribute('aria-label','Borrar '+s.name);return el('div',{className:'row'},b,x)}))}
+function draw(){
+  drawLib();
   $('slots').replaceChildren(...nux.map((d,i)=>{
     const b=el('button',{className:'sp',disabled:busy||!ready,onclick:async()=>{chan=i;turn++;openSlot(i);try{await cc(49,i)}catch(e){say(e.message,true)}}},el('b',{textContent:i+1}),el('span',{textContent:d?slotName(i)||ampName(d):'—'}));
     b.setAttribute('aria-label','Preset '+(i+1)+(d?', '+(slotName(i)||ampName(d)):''));b.setAttribute('aria-pressed',sel.slot===i);return b}));
@@ -478,11 +487,75 @@ function arrive(){
   history.replaceState(null,'',location.pathname+location.search);
   if(confirm('Este enlace trae '+s.length+(s.length>1?' presets':' preset')+':\n\n'+s.slice(0,12).map(x=>x.name).join('\n')+(s.length>12?'\n…':'')+'\n\n¿Los sumo a tu banco?'))merge(s)}
 addEventListener('hashchange',arrive);
+/* ---------- Sincronización con un repositorio privado de GitHub ----------
+   Compara tres versiones por preset (la de aquí, la de internet y la última que coincidió), así un cambio no pisa a otro. */
+const API='https://api.github.com/repos/Arqcaval/nux-banco',FILE=API+'/contents/banco.json';
+let key=load('nux.key',null),syncing=false,again=false,timer=0;
+const gh=(u,o={})=>fetch(u,{cache:'no-store',...o,headers:{Authorization:'Bearer '+key,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
+const state=(t,bad)=>{$('syncst').textContent=t;$('syncst').classList.toggle('bad',!!bad)};
+const toB64=s=>{let b='';for(const c of new TextEncoder().encode(s))b+=String.fromCharCode(c);return btoa(b)};
+const fromB64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const asMap=a=>new Map(a.map(s=>[s.name,String(s.d)]));
+const sameMap=(a,b)=>a.size===b.size&&[...a].every(([k,v])=>b.get(k)===v);
+function combine(local,remote,base){
+  const L=asMap(local),R=asMap(remote),out=[],extra=[],took=new Set();
+  const put=(name,d)=>{out.push({name,d:d.split(',').map(Number)});took.add(name)};
+  for(const name of new Set([...L.keys(),...R.keys()])){
+    const l=L.get(name),r=R.get(name),b=base.get(name);
+    if(l===r)put(name,l);
+    else if(l===b){if(r!==undefined)put(name,r)}
+    else if(r===b){if(l!==undefined)put(name,l)}
+    else if(l===undefined)put(name,r);
+    else if(r===undefined)put(name,l);
+    else{put(name,r);extra.push([name,l])}}
+  for(const[name,l]of extra){let i=2,n;do n=name.slice(0,35)+' ('+i+++')';while(took.has(n)||L.has(n)||R.has(n));put(n,l)}
+  return{list:out,extra:extra.length}}
+const firstBase=()=>{const m=asMap(FACT);for(const s of OLD)if(lib.some(x=>x.name===s.name&&String(x.d)===String(s.d)))m.set(s.name,String(s.d));return m};
+async function sync(){
+  if(!key)return;if(syncing){again=true;return}
+  syncing=true;clearTimeout(timer);state('sincronizando…');
+  try{
+    for(let i=0;;i++){
+      const r=await gh(FILE);let remote=null,sha;
+      if(r.ok){const j=await r.json();sha=j.sha;const c=JSON.parse(fromB64(j.content));if(!Array.isArray(c.sounds)||!c.sounds.every(okSound))throw Error('el banco en internet está dañado; no toqué nada');remote=c.sounds}
+      else if(r.status===401)throw Error('la clave venció o no es válida');
+      else if(r.status===404){const t=await gh(API);if(!t.ok)throw Error('la clave no abre el repositorio nux-banco')}
+      else throw Error('GitHub respondió '+r.status);
+      const saved=load('nux.base',null),base=saved?new Map(saved):firstBase();
+      const now=asMap(lib),m=remote?combine(lib,remote,base):{list:lib,extra:0},want=asMap(m.list);
+      if(!sameMap(now,want)){const pick=sel.lib!=null&&lib[sel.lib]?lib[sel.lib].name:null;lib=m.list.map(s=>({name:s.name,d:s.d.slice()}));
+        if(pick!=null){const k=lib.findIndex(s=>s.name===pick);sel=k<0?{}:{lib:k}}
+        const f=onBank;onBank=null;store('nux.lib',lib);onBank=f;drawLib()}
+      if(m.extra)say(m.extra>1?'Cambiaste '+m.extra+' presets en dos dispositivos a la vez. Guardé las dos versiones de cada uno.':'Cambiaste un preset en dos dispositivos a la vez. Guardé las dos versiones.');
+      if(!remote||!sameMap(want,asMap(remote))){
+        const w=await gh(FILE,{method:'PUT',body:JSON.stringify({message:'Banco NUX',content:toB64(JSON.stringify({app:'nux-sonidos',sounds:m.list},null,1)),...(sha?{sha}:{})})});
+        if((w.status===409||w.status===422)&&i<3)continue;
+        if(w.status===403||w.status===404)throw Error('la clave no tiene permiso de escritura (Contents: Read and write)');
+        if(!w.ok)throw Error('GitHub respondió '+w.status)}
+      store('nux.base',[...want]);break}
+    state('al día, '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))
+  }catch(e){state(e instanceof TypeError?'sin internet; se guardó aquí':e.message,true)}
+  syncing=false;if(again){again=false;later()}}
+const later=()=>{if(!key)return;clearTimeout(timer);timer=setTimeout(sync,1200)};
+onBank=later;
+const syncUi=()=>{$('syncoff').hidden=!!key;$('syncon').hidden=!key;if(!key)state('apagado')};
+$('syncgo').onclick=async()=>{const k=$('synckey').value.trim();
+  if(!/^github_pat_\w{30,}$/.test(k))return state(/^gh[a-z]_/.test(k)?'esa clave abre demasiado; usa una "fine-grained"':'esa no parece la clave (empieza con github_pat_)',true);
+  key=k;$('synckey').value='';state('probando…');let t;try{t=await gh(API)}catch{key=null;return state('sin internet',true)}
+  if(!t.ok){key=null;return state(t.status===401?'GitHub no reconoce esa clave':'la clave no abre el repositorio nux-banco',true)}
+  if(!store('nux.key',key))say('Este navegador no deja guardar la clave: tendrás que pegarla cada vez.',true);
+  syncUi();sync()};
+$('syncnow').onclick=sync;
+$('syncout').onclick=()=>{if(!confirm('Este dispositivo dejará de sincronizar. Tus presets se quedan aquí y en internet.'))return;key=null;clearTimeout(timer);try{localStorage.removeItem('nux.key');localStorage.removeItem('nux.base')}catch{}syncUi()};
+addEventListener('online',later);document.addEventListener('visibilitychange',()=>{if(!document.hidden)later()});
+setInterval(()=>{if(!document.hidden)sync()},60000);
+syncUi();
 $('keysty').append(...Object.entries(STYLE).map(([k,v])=>el('div',{},el('dt',{className:'sty'},el('i',{textContent:k})),el('dd',{textContent:v}))));
 $('keymark').append(...Object.entries(MARK).map(([k,v])=>el('div',{},el('dt',{className:'mark',textContent:k}),el('dd',{textContent:v}))));
 $('conn').onclick=connect;
 draw();
 arrive();
+sync();
 </script>
 </body>
 </html>
