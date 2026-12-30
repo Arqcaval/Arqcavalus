@@ -28,6 +28,7 @@ h2{font-size:15px;margin:0 0 10px;color:var(--dim);font-weight:600}
 .pick{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
 .pick small{display:block;color:var(--dim)}
 .pick[aria-pressed=true]{border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}
+#pickbar{display:none}
 .del{padding:9px 12px;color:var(--dim)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tools button{padding:7px 11px;font-size:14px}
@@ -92,7 +93,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 .foot:active{transform:translateY(2px);box-shadow:0 1px 3px #0008}
 @media(max-width:1080px){.floor{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}}
 @media(max-width:820px){main,.rig{grid-template-columns:minmax(0,1fr)}main{padding:14px 14px 40px;gap:18px}header{padding:12px 14px}
-#lib{display:flex;overflow-x:auto;gap:8px;padding:3px 3px 8px}#lib .row{flex:0 0 200px}.pick{font-size:15px}
+#lib{display:none}#pickbar{display:flex;gap:8px}#libsel{flex:1;min-width:0;width:100%;min-height:50px;font-size:17px;font-weight:600;text-overflow:ellipsis}#pickbar .del{min-width:50px}
 .save input{flex-basis:100%}#nuxbar h2{flex-basis:100%}#slots{grid-template-columns:repeat(2,minmax(0,1fr))}
 .floor{grid-template-columns:repeat(2,minmax(0,1fr))}.floor .stomp:first-child{grid-column:1/-1}.amp .face{padding:12px 4px}}
 @media(prefers-reduced-motion:no-preference){.stomp{transition:filter .15s}}
@@ -107,7 +108,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 <main>
   <div>
     <h2>Mis presets</h2>
-    <div class="list" id="lib"></div>
+    <div id="pickbar"><select id="libsel" aria-label="Mis presets"></select><button class="del" id="libdel" aria-label="Borrar este preset">✕</button></div><div class="list" id="lib"></div>
     <div class="tools"><button id="share">Compartir banco</button><button id="exp">Exportar banco</button><button id="imp">Importar banco</button></div>
     <details id="sync"><summary>Sincronizar: <span id="syncst">apagado</span></summary>
       <div id="syncoff"><label for="synckey">Pega aquí tu clave de GitHub. Se queda solo en este navegador.</label>
@@ -300,12 +301,19 @@ const ampName=d=>fxOf(d,SLOTS[2])[0];
 const slotName=i=>{const d=nux[i];if(!d)return'';const n=names[i];if(n&&okSound(n)&&same(n.d,d))return n.name;
   const m=lib.find(s=>same(s.d,d))||OLD.find(s=>same(s.d,d));return m?m.name:''};
 function openSlot(i){cur={name:slotName(i)||'NUX '+(i+1),d:nux[i].slice()};sel={slot:i};draw()}
+const choose=i=>{cur=structuredClone(lib[i]);sel={lib:i};draw();play()};
+const drop=i=>{if(confirm('¿Borrar "'+lib[i].name+'" de tu banco?')){lib.splice(i,1);store('nux.lib',lib);sel={};draw()}};
 function drawLib(){
   $('lib').replaceChildren(...lib.map((s,i)=>{
-    const b=el('button',{className:'pick',disabled:busy,onclick:()=>{cur=structuredClone(s);sel={lib:i};draw();play()}},s.name,el('small',{textContent:ampName(s.d)}));
+    const b=el('button',{className:'pick',disabled:busy,onclick:()=>choose(i)},s.name,el('small',{textContent:ampName(s.d)}));
     b.setAttribute('aria-pressed',sel.lib===i);
-    const x=el('button',{className:'del',textContent:'✕',disabled:busy,onclick:()=>{if(confirm('¿Borrar "'+s.name+'" de tu banco?')){lib.splice(i,1);store('nux.lib',lib);sel={};draw()}}});
-    x.setAttribute('aria-label','Borrar '+s.name);return el('div',{className:'row'},b,x)}))}
+    const x=el('button',{className:'del',textContent:'✕',disabled:busy,onclick:()=>drop(i)});
+    x.setAttribute('aria-label','Borrar '+s.name);return el('div',{className:'row'},b,x)}));
+  const on=sel.lib!=null&&!!lib[sel.lib],o=lib.map((s,i)=>el('option',{value:i,textContent:s.name}));
+  if(!on)o.unshift(el('option',{value:'',textContent:'Elige un preset ('+lib.length+')',disabled:true}));
+  $('libsel').replaceChildren(...o);$('libsel').value=on?sel.lib:'';$('libsel').disabled=busy;$('libdel').disabled=busy||!on}
+$('libsel').onchange=e=>choose(+e.target.value);
+$('libdel').onclick=()=>drop(sel.lib);
 function draw(){
   drawLib();
   $('slots').replaceChildren(...nux.map((d,i)=>{
