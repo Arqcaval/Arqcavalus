@@ -68,8 +68,8 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;pa
 .cloth{flex:1;min-height:78px;display:flex;border-radius:8px;background:repeating-linear-gradient(45deg,#0000 0 3px,#0004 3px 5px),repeating-linear-gradient(-45deg,#0000 0 3px,#0003 3px 5px),var(--cloth)}
 .cab{border-radius:14px;padding:16px;background:#1a1716;box-shadow:inset 0 2px 0 #ffffff1c,0 10px 22px #0006;display:flex;flex-direction:column;gap:12px;align-items:center}
 .cab .plate{width:100%}
-.cones{display:grid;gap:8px;place-content:center;flex:1;grid-template-columns:repeat(var(--c),auto)}
-.cone{width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#77706a 0 17%,#2d2926 19% 48%,#3d3834 50% 72%,#191614 74% 82%,#575049 84%)}
+.cabpic{flex:1 1 200px;width:100%;height:200px;min-height:170px;max-height:250px;filter:drop-shadow(0 5px 8px #0008)}
+.size{font-weight:700;font-size:16px}
 /* pedales */
 .floor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px}
 .stomp{border-radius:12px;padding:13px 8px 15px;background:var(--fin,none),linear-gradient(#ffffff14,#00000038),var(--a);box-shadow:inset 0 2px 0 #ffffff38,0 9px 18px #0006;display:flex;flex-direction:column;align-items:center;gap:11px;--arc:#fff}
@@ -300,8 +300,13 @@ function draw(){
   const [g,pd,am,cb,mo,de,re]=SLOTS.map(drawBlock);
   $('edit').replaceChildren(el('div',{className:'rig'},am,cb),el('div',{className:'floor'},g,pd,mo,de,re));
 }
-/* bocinas que se dibujan por caja */
-const CONES=[4,2,4,1,4,2,2,4,8,8,4,4];
+/* dibujo de cajas */
+/* Cajas: [columnas, filas, pulgadas, mueble, tela, borde]. Dibujo propio a escala; solo colores y parlantes siguen al equipo que evocan */
+const CABS=[[2,2,12,'#232325','#4a4a4c','#8d8a80'],[2,1,12,'#2d2320','#7a5636','#c9a878'],[2,2,10,'#b08a4e','#5c4028','#d8b878'],[1,1,12,'#26272a','#a2a6a8','#d5d9db'],
+ [2,2,12,'#28262a','#a08f72','#d9c79c'],[2,1,12,'#2b2d30','#55585b','#aab0b4'],[2,1,12,'#242629','#a9adaf','#d5d9db'],[2,2,12,'#1f2022','#38393c','#77797d'],
+ [2,4,10,'#25272a','#3b3e41','#8b9093'],[2,4,10,'#202123','#7d8184','#c3c7ca'],[2,2,10,'#2a2c30','#4b4e54','#9a9ea6'],[2,2,10,'#23282a','#3a4a42','#7fa58c']];
+/* Acústicas: [medio ancho arriba, cintura, abajo, color de tapa, borde] */
+const BODY=[[30,26,40,'#a8482a','#5e2414'],[31,25,40,'#c99a58','#6b4526'],[31,26,41,'#d9ac66','#7a4c26'],[33,24,45,'#d6a45a','#6b3d1c'],[31,25,40,'#8f4a20','#3d1c0c'],[29,22,39,'#d8b27a','#7d5630'],[31,26,41,'#cf9d58','#6e4320']];
 /* Diseño propio; solo el color de base recuerda al equipo que cada modelo evoca. Amps: [mueble, panel, tela, tinta] */
 const LOOK={
  Gate:['#6d747b'],
@@ -346,6 +351,23 @@ function figure(s,d){
 function art(s,d){const NS='http://www.w3.org/2000/svg',v=document.createElementNS(NS,'svg');v.setAttribute('class','art');v.setAttribute('viewBox','0 0 200 60');v.setAttribute('preserveAspectRatio','none');v.setAttribute('aria-hidden','true');
   v.paint=()=>v.replaceChildren(...figure(s,d).map(([p,o,w])=>{const e=document.createElementNS(NS,'path');e.setAttribute('d',p);e.setAttribute('opacity',Math.max(.08,o));e.style.strokeWidth=w;return e}));
   v.paint();return v}
+const svg=(t,a,...k)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const n in a)e.setAttribute(n,a[n]);e.append(...k);return e};
+function cabinet(t){
+  const c=CABS[t],root=(vb,label,...k)=>svg('svg',{class:'cabpic',viewBox:vb,role:'img','aria-label':label},...k);
+  if(!c){const[u,w,l,top,edge]=BODY[t-CABS.length]||BODY[0],X=60,q=(a,y)=>(X+a)+' '+y;
+    const o='M'+q(0,8)+'C'+q(u*.8,6)+' '+q(u*1.08,20)+' '+q(u,34)+'C'+q(u*.95,44)+' '+q(w,46)+' '+q(w,54)+'C'+q(w,64)+' '+q(l,64)+' '+q(l,84)+'C'+q(l,106)+' '+q(l*.55,114)+' '+q(0,114)
+      +'C'+q(-l*.55,114)+' '+q(-l,106)+' '+q(-l,84)+'C'+q(-l,64)+' '+q(-w,64)+' '+q(-w,54)+'C'+q(-w,46)+' '+q(-u*.95,44)+' '+q(-u,34)+'C'+q(-u*1.08,20)+' '+q(-u*.8,6)+' '+q(0,8)+'Z';
+    return[root('0 0 120 120','Cuerpo de guitarra acústica, sin parlante',svg('path',{d:o,fill:top,stroke:edge,'stroke-width':4}),
+      ...[16,19].map(r=>svg('circle',{cx:X,cy:50,r,fill:'none',stroke:edge,'stroke-width':1})),svg('circle',{cx:X,cy:50,r:13,fill:'#17100b'}),svg('rect',{x:X-15,y:84,width:30,height:5,rx:2,fill:edge})),'Acústica, sin parlante']}
+  const[cols,rows,inch,box,cloth,edge]=c,g=inch+1.6,W=cols*g+5,H=rows*g+5,n=cols*rows,id='w'+t,parts=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const cx=2.5+g*(x+.5),cy=2.5+g*(y+.5),r=inch/2;
+    const ring=(k,f,op)=>svg('circle',{cx,cy,r:r*k,fill:f,opacity:op});
+    parts.push(ring(1,'#0d0c0c',.62),ring(.88,'#3a3633',.85),ring(.62,'#23201e',.85),ring(.43,'#0f0e0d',1));
+    const tx=svg('text',{x:cx,y:cy+1.05,'text-anchor':'middle','font-size':3.1,'font-weight':700,fill:'#fff'});tx.textContent=inch+'″';parts.push(tx)}
+  return[root('0 0 '+W+' '+H,n+(n>1?' parlantes':' parlante')+' de '+inch+' pulgadas',
+    svg('defs',{},svg('pattern',{id,width:.9,height:.9,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},svg('path',{d:'M0 0V.9M0 0H.9',stroke:'#000','stroke-width':.22,opacity:.4}))),
+    svg('rect',{width:W,height:H,rx:1.6,fill:box}),svg('rect',{x:1.4,y:1.4,width:W-2.8,height:H-2.8,rx:.8,fill:cloth,stroke:edge,'stroke-width':.35}),
+    svg('rect',{x:1.6,y:1.6,width:W-3.2,height:H-3.2,fill:'url(#'+id+')'}),...parts),n+' × '+inch+'″']}
 function drawBlock(s){
   const d=cur.d,on=s.en==null||!!d[s.en],pic=s.n==='IR'?null:art(s,d);let menu=null,box;
   if(s.ty!=null){menu=el('select',{disabled:busy,onchange:e=>{d[s.ty]=+e.target.value;fixSw(d,s);box.replaceWith(drawBlock(s));live(()=>sendSlot(d,s))}},...s.fx.map((f,i)=>el('option',{value:i,textContent:f[0],style:'background:#312d2a'})));
@@ -355,9 +377,8 @@ function drawBlock(s){
     box=el('div',{className:'amp'},el('div',{className:'plate'},el('b',{textContent:'Amp'}),menu,el('span',{className:'lamp'})),el('div',{className:'face'},knobs),el('div',{className:'cloth'},pic));
     AMPS[d[s.ty]].forEach((c,i)=>box.style.setProperty(['--skin','--face','--cloth','--tint'][i],c));return box}
   if(s.n==='IR'){
-    const n=CONES[d[s.ty]]||1,c=el('div',{className:'cones'},...Array.from({length:n},()=>el('span',{className:'cone'})));
-    c.style.setProperty('--c',n===8?4:n===1?1:2);c.style.setProperty('--s',n===8?'44px':n===4?'74px':n===2?'92px':'124px');
-    return box=el('div',{className:'cab'},el('div',{className:'plate'},el('b',{textContent:'IR'}),menu),c,knobs)}
+    const[pic2,size]=cabinet(d[s.ty]);
+    return box=el('div',{className:'cab'},el('div',{className:'plate'},el('b',{textContent:'IR'}),menu),pic2,el('div',{className:'size',textContent:size}),knobs)}
   const foot=el('button',{className:'foot',textContent:s.n,disabled:busy,onclick:()=>{d[s.en]=d[s.en]?0:127;const v=!!d[s.en];box.classList.toggle('live',v);foot.setAttribute('aria-pressed',v);live(()=>cc(CC[s.en],toCC(d,s.en)))}});
   foot.setAttribute('aria-label','Prender o apagar '+s.n);foot.setAttribute('aria-pressed',on);
   box=el('div',{className:'stomp'+(on?' live':'')},el('div',{className:'top'},el('span',{className:'led'}),s.n),...(menu?[menu]:[]),pic,knobs,foot);
