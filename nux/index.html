@@ -358,6 +358,7 @@ const svg=(t,a,...k)=>{const e=document.createElementNS('http://www.w3.org/2000/
 const MARK={RL:'Roland',FD:'Fender',VX:'Vox',MS:'Marshall',FR:'Friedman',MB:'Mesa Boogie',DZ:'Diezel',AG:'Aguilar',RS:'Rocket Surgeon',NX:'NUX',AP:'Ampeg',MK:'Markbass',TE:'Trace Elliot',GB:'Gibson',MT:'Martin',TY:'Taylor'};
 const AMPMARK='RL FD FD VX MS MS FR MB DZ AG RS NX NX'.split(' '),IRMARK='MS VX FD FD MS RL FD - AG AP MK TE GB GB MT GB GB TY MT'.split(' ');
 const mark=m=>{if(!MARK[m])return'';const e=el('span',{className:'mark',textContent:m,title:'Referencia: '+MARK[m]});e.setAttribute('role','img');e.setAttribute('aria-label','Referencia: '+MARK[m]);return e};
+const tagOf=(s,i)=>{const m=s.n==='Amp'?AMPMARK[i]:s.n==='IR'?IRMARK[i]:'';return MARK[m]?' · '+m:''};
 function cabinet(t){
   const c=CABS[t],root=(vb,label,...k)=>svg('svg',{class:'cabpic',viewBox:vb,role:'img','aria-label':label},...k);
   if(!c){const[u,w,l,top,edge]=BODY[t-CABS.length]||BODY[0],X=60,q=(a,y)=>(X+a)+' '+y;
@@ -376,7 +377,7 @@ function cabinet(t){
     svg('rect',{x:1.6,y:1.6,width:W-3.2,height:H-3.2,fill:'url(#'+id+')'}),...parts),n+' × '+inch+'″']}
 function drawBlock(s){
   const d=cur.d,on=s.en==null||!!d[s.en],pic=s.n==='IR'?null:art(s,d);let menu=null,box;
-  if(s.ty!=null){menu=el('select',{disabled:busy,onchange:e=>{d[s.ty]=+e.target.value;fixSw(d,s);box.replaceWith(drawBlock(s));live(()=>sendSlot(d,s))}},...s.fx.map((f,i)=>el('option',{value:i,textContent:f[0],style:'background:#312d2a'})));
+  if(s.ty!=null){menu=el('select',{disabled:busy,onchange:e=>{d[s.ty]=+e.target.value;fixSw(d,s);box.replaceWith(drawBlock(s));live(()=>sendSlot(d,s))}},...s.fx.map((f,i)=>el('option',{value:i,textContent:f[0]+tagOf(s,i),style:'background:#312d2a'})));
     menu.value=d[s.ty];menu.setAttribute('aria-label','Tipo de '+s.n)}
   const knobs=el('div',{className:'knobs'},...fxOf(d,s)[1].map(p=>drawParam(d,p,()=>pic&&pic.paint())));
   if(s.n==='Amp'){
