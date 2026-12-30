@@ -57,21 +57,21 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;pa
 /* ampli y caja */
 .rig{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px}
 .amp{border-radius:14px;padding:16px;background:var(--skin);box-shadow:inset 0 2px 0 #ffffff24,0 10px 22px #0006;display:flex;flex-direction:column;gap:14px}
-.amp .face{border-radius:8px;padding:14px;background:linear-gradient(#e2d3b2,#c9b68e);color:#2a2115;--arc:#b3400f}
+.amp .face{border-radius:8px;padding:14px;background:linear-gradient(#ffffff40,#0000001f),var(--face);color:var(--tint);--arc:#b3400f}
 .amp .face .knobs{justify-content:space-around}
 .amp .face .k select{color:#fff;background:#2f2820}
 .plate{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .plate b{font-size:17px}
 .plate select,.stomp>select,.cab select{background:#0005;border-color:#fff3;font-weight:650}
 .lamp{width:15px;height:15px;border-radius:50%;background:#ff5b35;box-shadow:0 0 12px #ff5b35}
-.cloth{flex:1;min-height:52px;border-radius:8px;background:repeating-linear-gradient(45deg,#0000 0 3px,#0004 3px 5px),repeating-linear-gradient(-45deg,#0000 0 3px,#0003 3px 5px),#8a7a5f}
+.cloth{flex:1;min-height:52px;border-radius:8px;background:repeating-linear-gradient(45deg,#0000 0 3px,#0004 3px 5px),repeating-linear-gradient(-45deg,#0000 0 3px,#0003 3px 5px),var(--cloth)}
 .cab{border-radius:14px;padding:16px;background:#1a1716;box-shadow:inset 0 2px 0 #ffffff1c,0 10px 22px #0006;display:flex;flex-direction:column;gap:12px;align-items:center}
 .cab .plate{width:100%}
 .cones{display:grid;gap:8px;place-content:center;flex:1;grid-template-columns:repeat(var(--c),auto)}
 .cone{width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#77706a 0 17%,#2d2926 19% 48%,#3d3834 50% 72%,#191614 74% 82%,#575049 84%)}
 /* pedales */
 .floor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px}
-.stomp{border-radius:12px;padding:13px 8px 15px;background:linear-gradient(var(--a),var(--b));box-shadow:inset 0 2px 0 #ffffff38,0 9px 18px #0006;display:flex;flex-direction:column;align-items:center;gap:11px;--arc:#fff}
+.stomp{border-radius:12px;padding:13px 8px 15px;background:var(--fin,none),linear-gradient(#ffffff14,#00000038),var(--a);box-shadow:inset 0 2px 0 #ffffff38,0 9px 18px #0006;display:flex;flex-direction:column;align-items:center;gap:11px;--arc:#fff}
 .stomp .knobs{justify-content:center;flex:1;align-content:flex-start}
 .stomp .top{display:flex;gap:9px;align-items:center;font-weight:700;font-size:16px}
 .led{width:12px;height:12px;border-radius:50%;background:#0007}
@@ -297,8 +297,20 @@ function draw(){
   $('edit').replaceChildren(el('div',{className:'rig'},am,cb),el('div',{className:'floor'},g,pd,mo,de,re));
 }
 /* bocinas que se dibujan por caja */
-const CONES=[4,2,4,1,4,2,2,4,8,8,4,4], SKIN=t=>t<3?'#6e5a3d':t<9?'#37302d':t<12?'#2c3a4a':'#6b4027';
-const PAINT={Gate:['#7c8288','#565c62'],EFX:['#c9702a','#96480f'],Mod:['#8763b5','#5d3d8a'],Delay:['#3f7fb8','#25578a'],Reverb:['#2f9282','#17675a']};
+const CONES=[4,2,4,1,4,2,2,4,8,8,4,4];
+/* Diseño propio. Pedales: el color dice qué hace (azul comprime, verde filtra, violeta modula, de ámbar a vino según cuánto distorsiona).
+   Amps: [mueble, panel, tela, tinta], de claros los limpios a oscuros los de más ganancia. */
+const LOOK={
+ Gate:['#6d747b'],
+ EFX:['#1f7d72','#6c53a8','#8a4f9e','#5a5fb0','#96691a','#a85c14','#6d7424','#56636e','#7a2a52','#ab4a1c','#a5382a','#8f6d12','#8c2536','#2a6ca0'],
+ Mod:['#6a4fb0','#4f5fb5','#7d56b8','#8f4aa0','#5b4596','#95508a'],
+ Delay:['#35699c','#1f7a99','#4a6296','#256f86'],
+ Reverb:['#2f7f6f','#246f63','#4a7a52','#3f7a80']};
+const AMPS=[['#8b98a0','#e3e9ea','#66737b','#1d2529'],['#a08a62','#efe3c6','#8a7350','#2a2115'],['#7f9384','#e6ebdd','#5f7365','#1d2720'],['#7a4b34','#e8cda4','#5d3a2a','#2b170d'],
+ ['#4d3a30','#dcb877','#6b5232','#2a1b08'],['#5c3f1f','#e0c077','#7a5a2c','#2a1b08'],['#5e2320','#e0a58c','#43201d','#2b0f0a'],['#3b3d42','#b9bdc4','#24262a','#15171a'],['#2c2f45','#aab2d8','#1d2033','#10132a'],
+ ['#1f4a5c','#b8dbe4','#17323e','#0b2028'],['#274a4a','#bfe0d8','#1a3434','#0c2320'],['#2f4066','#c0cdea','#1f2b47','#0f1830'],['#8a5a33','#edd3a8','#5b3a20','#2b1a0b']];
+const FINISH={Gate:'none',EFX:'repeating-linear-gradient(135deg,#0000 0 14px,#ffffff0d 14px 28px)',Mod:'repeating-radial-gradient(circle at 50% 115%,#0000 0 16px,#ffffff12 16px 19px)',
+ Delay:'repeating-linear-gradient(90deg,#0000 0 22px,#ffffff10 22px 25px)',Reverb:'radial-gradient(circle at 50% 0,#ffffff2e,#0000 62%)'};
 function drawBlock(s){
   const d=cur.d,on=s.en==null||!!d[s.en];let menu=null,box;
   if(s.ty!=null){menu=el('select',{disabled:busy,onchange:e=>{d[s.ty]=+e.target.value;fixSw(d,s);box.replaceWith(drawBlock(s));live(()=>sendSlot(d,s))}},...s.fx.map((f,i)=>el('option',{value:i,textContent:f[0],style:'background:#312d2a'})));
@@ -306,7 +318,7 @@ function drawBlock(s){
   const knobs=el('div',{className:'knobs'},...fxOf(d,s)[1].map(p=>drawParam(d,p)));
   if(s.n==='Amp'){
     box=el('div',{className:'amp'},el('div',{className:'plate'},el('b',{textContent:'Amp'}),menu,el('span',{className:'lamp'})),el('div',{className:'face'},knobs),el('div',{className:'cloth'}));
-    box.style.setProperty('--skin',SKIN(d[s.ty]));return box}
+    AMPS[d[s.ty]].forEach((c,i)=>box.style.setProperty(['--skin','--face','--cloth','--tint'][i],c));return box}
   if(s.n==='IR'){
     const n=CONES[d[s.ty]]||1,c=el('div',{className:'cones'},...Array.from({length:n},()=>el('span',{className:'cone'})));
     c.style.setProperty('--c',n===8?4:n===1?1:2);c.style.setProperty('--s',n===8?'44px':n===4?'74px':n===2?'92px':'124px');
@@ -314,7 +326,7 @@ function drawBlock(s){
   const foot=el('button',{className:'foot',textContent:s.n,disabled:busy,onclick:()=>{d[s.en]=d[s.en]?0:127;const v=!!d[s.en];box.classList.toggle('live',v);foot.setAttribute('aria-pressed',v);live(()=>cc(CC[s.en],toCC(d,s.en)))}});
   foot.setAttribute('aria-label','Prender o apagar '+s.n);foot.setAttribute('aria-pressed',on);
   box=el('div',{className:'stomp'+(on?' live':'')},el('div',{className:'top'},el('span',{className:'led'}),s.n),...(menu?[menu]:[]),knobs,foot);
-  box.style.setProperty('--a',PAINT[s.n][0]);box.style.setProperty('--b',PAINT[s.n][1]);return box}
+  box.style.setProperty('--a',LOOK[s.n][s.ty==null?0:d[s.ty]]||LOOK[s.n][0]);box.style.setProperty('--fin',FINISH[s.n]);return box}
 function drawParam(d,p){
   const r=el('div',{className:'k'});
   if(p.o){const m=el('select',{disabled:busy,onchange:e=>{d[p.i]=+e.target.value;live(()=>cc(CC[p.i],toCC(d,p.i)))}},...p.o.map(o=>el('option',{value:o[1],textContent:o[0],style:'background:#312d2a'})));
