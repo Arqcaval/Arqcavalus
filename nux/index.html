@@ -181,6 +181,9 @@ const FACT=[
 ];
 const SONGS=[{"name":"En la ciudad de la furia (Soda Stereo)","d":[0,25,50,0,13,50,55,0,127,0,40,62,48,52,62,127,127,5,50,127,1,45,50,30,127,1,41,28,26,127,1,55,28,50,0,0]},{"name":"De música ligera (Soda Stereo)","d":[127,18,60,127,5,60,55,30,127,4,48,50,45,65,58,52,127,4,50,0,2,40,50,30,127,0,30,12,10,127,0,35,16,50,0,0]},{"name":"Dreams (Fleetwood Mac)","d":[0,25,50,0,13,50,45,0,127,1,38,65,48,55,55,0,127,3,50,0,4,25,40,127,127,0,45,20,14,127,3,42,28,50,0,0]},{"name":"Space Song (Beach House)","d":[0,25,50,0,13,50,60,0,127,3,28,62,45,50,52,48,127,1,50,127,2,45,55,22,127,0,48,42,36,127,1,78,45,60,0,0]},{"name":"Obstacle 1 (Interpol)","d":[0,25,50,127,11,58,50,28,127,2,45,58,42,55,62,127,127,6,50,0,2,40,50,30,127,1,34,24,20,127,3,38,24,50,0,0]},{"name":"Creep, coro (Radiohead)","d":[127,28,50,127,12,50,52,72,127,2,42,48,50,60,55,0,127,6,50,0,5,45,50,0,127,0,30,10,8,127,0,30,12,50,0,0]},{"name":"Beat It, solo (Van Halen)","d":[127,25,60,127,5,62,55,30,127,5,72,50,42,70,60,52,127,4,50,0,0,35,20,0,127,0,36,20,16,127,2,38,18,50,0,0]}];
 FACT.splice(2,1);FACT.unshift(...SONGS);
+/* Púa disimulada: Bass bajo y T Screamer aprietan los graves, la ganancia comprime el ataque, el Delay rellena entre notas */
+const FAST={name:'Solo veloz (púa suave)',d:mk({...gate(1,18,70),...efx(1,5,72,42,28),...amp(6,66,50,32,72,46,40),...caja(7),...mod,...dly(0,44,24,24),...rev(2,42,20,50)})};
+FACT.unshift(FAST);
 /* ---------- Guardado local ---------- */
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -188,6 +191,7 @@ const okSound=s=>s&&typeof s.name==='string'&&Array.isArray(s.d)&&s.d.length===3
   &&SLOTS.every(x=>x.ty==null||s.d[x.ty]<x.fx.length);
 let lib=load('nux.lib',null); if(!Array.isArray(lib)||!lib.every(okSound))lib=structuredClone(FACT);
 if(!load('nux.songs1',0)){for(const x of SONGS)if(!lib.some(y=>y.name===x.name))lib.push(structuredClone(x));store('nux.lib',lib);store('nux.songs1',1)}
+if(!load('nux.fast1',0)){if(!lib.some(y=>y.name===FAST.name))lib.unshift(structuredClone(FAST));store('nux.lib',lib);store('nux.fast1',1)}
 let backup=load('nux.backup',null); if(!Array.isArray(backup)||backup.length!==7)backup=null;
 let cur=structuredClone(lib[0]||FACT[0]), sel={lib:0}, nux=Array(7).fill(null), chan=0, ready=false, busy=false;
 const $=id=>document.getElementById(id);
