@@ -51,7 +51,8 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;pa
 .dial::before{content:"";position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle at 36% 26%,#6d6762,#2c2826 58%,#161413);box-shadow:0 3px 7px #0009}
 .dial::after{content:"";position:absolute;left:50%;top:9px;width:4px;height:17px;margin-left:-2px;border-radius:2px;background:#fff;transform-origin:50% 22px;transform:rotate(calc(var(--v)*2.7deg - 135deg))}
 .dial[aria-disabled=true]{opacity:.5;cursor:not-allowed}
-.k output{display:block;font-variant-numeric:tabular-nums;font-weight:500}
+.k .num{display:block;width:70px;margin:3px auto 0;padding:3px 2px;text-align:center;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:inherit;background:#0000002e;border:1px solid #0000;border-radius:6px;user-select:text;-webkit-user-select:text}
+.k .num:hover{border-color:currentColor}.k .num:focus{background:#fff;color:#111}.face .num{background:#ffffff4d}
 .k select{width:80px;margin:14px 0 13px;padding:6px 4px;font-size:13px;background:#0004;border-color:#0006}
 .knobs{display:flex;flex-wrap:wrap;gap:12px 8px}
 /* ampli y caja */
@@ -64,7 +65,7 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;pa
 .plate b{font-size:17px}
 .plate select,.stomp>select,.cab select{background:#0005;border-color:#fff3;font-weight:650}
 .lamp{width:15px;height:15px;border-radius:50%;background:#ff5b35;box-shadow:0 0 12px #ff5b35}
-.cloth{flex:1;min-height:52px;border-radius:8px;background:repeating-linear-gradient(45deg,#0000 0 3px,#0004 3px 5px),repeating-linear-gradient(-45deg,#0000 0 3px,#0003 3px 5px),var(--cloth)}
+.cloth{flex:1;min-height:78px;display:flex;border-radius:8px;background:repeating-linear-gradient(45deg,#0000 0 3px,#0004 3px 5px),repeating-linear-gradient(-45deg,#0000 0 3px,#0003 3px 5px),var(--cloth)}
 .cab{border-radius:14px;padding:16px;background:#1a1716;box-shadow:inset 0 2px 0 #ffffff1c,0 10px 22px #0006;display:flex;flex-direction:column;gap:12px;align-items:center}
 .cab .plate{width:100%}
 .cones{display:grid;gap:8px;place-content:center;flex:1;grid-template-columns:repeat(var(--c),auto)}
@@ -78,6 +79,9 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;pa
 .stomp.live .led{background:#ff4b3a;box-shadow:0 0 12px 2px #ff4b3a}
 .stomp:not(.live){filter:saturate(.25) brightness(.72)}
 .stomp>select{width:92%}
+.art{display:block;width:92%;height:62px;border-radius:7px;background:#0000004d}
+.art path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.cloth .art{width:100%;height:100%;min-height:78px;background:none}.cloth .art path{stroke:var(--face)}
 .foot{width:54px;height:54px;border-radius:50%;padding:0;border:4px solid #0005;background:radial-gradient(circle at 38% 28%,#fff,#b9b5b0 48%,#76716c);color:transparent;font-size:0;box-shadow:0 4px 8px #0008}
 .foot:active{transform:translateY(2px);box-shadow:0 1px 3px #0008}
 @media(max-width:1080px){.floor{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}}
@@ -310,13 +314,45 @@ const AMPS=[['#2b2d30','#c9ced2','#3c4044','#15171a'],['#26272a','#cfd6da','#8a8
  ['#25272a','#b4bcc0','#1d1f21','#101416'],['#2a2a2c','#c4c0b4','#232325','#17150f'],['#26282c','#b7bcc8','#1f2124','#101319'],['#5a3b26','#dcc096','#3d2a1c','#241507']];
 const FINISH={Gate:'none',EFX:'repeating-linear-gradient(135deg,#0000 0 14px,#ffffff0d 14px 28px)',Mod:'repeating-radial-gradient(circle at 50% 115%,#0000 0 16px,#ffffff12 16px 19px)',
  Delay:'repeating-linear-gradient(90deg,#0000 0 22px,#ffffff10 22px 25px)',Reverb:'radial-gradient(circle at 50% 0,#ffffff2e,#0000 62%)'};
+/* Dibujo generado con los valores de cada bloque: una idea de lo que le hace a la onda, no una medición */
+const rnd=k=>{const x=Math.sin(k*127.1+11.7)*43758.5453;return x-Math.floor(x)};
+const line=(f,n=110,w=200)=>'M'+Array.from({length:n+1},(_,i)=>(i*w/n).toFixed(1)+' '+Math.max(2,Math.min(58,30-f(i/n))).toFixed(1)).join('L');
+const S=Math.sin,PI2=Math.PI*2;
+function figure(s,d){
+  const t=s.ty==null?0:d[s.ty],q=i=>Math.min(100,d[i])/100,out=[],add=(p,o=1,w=2)=>out.push([p,o,w]);
+  if(s.n==='Gate'){const u=q(1),hold=.08+q(2)*.5;
+    add(line(x=>{const e=Math.exp(-((x*2)%1)*5),open=e>u*.9||((x*2)%1)<hold*(1-u*.6);return open?S(x*PI2*22)*26*e+(rnd(Math.round(x*160))-.5)*7:0},160));
+    add('M0 '+(30-24*u)+'H200',.5,1)}
+  else if(s.n==='EFX'){
+    if(t===7){const b=[q(5),q(6),q(7)].map(v=>(v-.5)*46);add(line(x=>b[0]*Math.exp(-((x-.12)**2)/.03)+b[1]*Math.exp(-((x-.5)**2)/.03)+b[2]*Math.exp(-((x-.88)**2)/.03)));add('M0 30H200',.35,1)}
+    else if(t===0){for(let k=0;k<3;k++)add(line(x=>S(PI2*(2+k*.4+x*x*(4+q(7)*14)))*(8+q(6)*18)*(1-k*.25)),1-k*.35)}
+    else if(t<4){const r=t===3?q(6):q(5),dp=t===3?q(5):q(6);for(let k=0;k<2;k++)add(line(x=>S(x*PI2*16+k*(1+t))*24*(1-dp*.9*(.5+.5*S(x*PI2*(1+r*5)+k*(t-1))))),1-k*.55)}
+    else if(t===13||t===6){const c=t===13?q(6):d[5]?.35:.05,l=t===13?q(5):q(6);
+      add(line(x=>S(x*PI2*14)*(10+l*18)*Math.pow(Math.exp(-((x*2)%1)*4),1-c*.9)));for(const g of[1,-1])add(line(x=>g*(10+l*18)*Math.pow(Math.exp(-((x*2)%1)*4),1-c*.9)),.45,1)}
+    else{const dr=t===10?q(5):t===4?q(6):q(7),lv=t===10?q(7):q(5),tn=t===4?q(7):q(6),g=.6+dr*dr*(8+t*1.6);
+      for(let k=0;k<3;k++)add(line(x=>{const a=PI2*(x*(3+t%4)+k*.03);return Math.tanh((S(a)+tn*.45*S(a*3+t)+tn*.2*S(a*(5+t%3)))*g)/Math.tanh(g+.4)*(9+lv*17)}),1-k*.34,k?1.4:2.2)}}
+  else if(s.n==='Amp'){const st=t===10,g=.5+(st?.5:q(10)**2)*(3+t*1.7),v=q(11);
+    for(let k=0;k<7;k++)add(line(x=>{const a=PI2*(x+k*.012);return Math.tanh((q(12)*S(a*2+k*.1)+q(13)*.8*S(a*(5+t%3))+q(14)*.6*S(a*(11+t%5)+k*.3))*g)*(6+v*20)*Math.sin(Math.PI*x)**.5},180),.85-k*.11,k?1.2:2.4)}
+  else if(s.n==='Mod'){const r=t===1||t===2||t===3?q(t===3?21:23):t===0?q(22):q(21),dp=t===0||t===3?q(t===3?22:21):q(22),n=3+t%3;
+    for(let k=0;k<n;k++)add(line(x=>S(x*PI2*(1.5+t*.35)+k*dp*1.6+S(x*PI2*(1+r*4))*dp*1.5)*(22-k*2.5)),1-k*.6/n)}
+  else if(s.n==='Delay'){const gap=16+q(26)*46,f=q(27)*.92,m=q(28);
+    for(let k=0,x=9,a=1;x<196&&k<16&&a>.03;k++,x+=gap,a=k===1?m*1.1:a*f){const H=Math.min(1,a)*25,dir=t===3?(k%2?-1:1):0;
+      for(const j of[0,5,10])if(x+j<198){const y=H*(1-j/14),w=t===2?S(k*1.7+j)*4:0;add('M'+(x+j)+' '+(30-(dir>=0?y:0)+w)+'V'+(30+(dir<=0?y:0)+w+.1),.3+.7*Math.min(1,a),t===0?3.4:2.4)}}}
+  else if(s.n==='Reverb'){const dc=.1+q(31)*.9,m=q(32);add('M8 6V54',1,3);let a='',b='';
+    for(let k=0;k<230;k++){const x=rnd(k+t*31),lim=Math.exp(-x/dc*1.6);if(rnd(k+700)>lim*(.25+m*.9))continue;
+      const y=t===3?30+S(x*40)*22*lim+(rnd(k+90)-.5)*6:30+(rnd(k+90)-.5)*(t===2?52:52*(t?.5+x*.5:lim));const c='M'+(14+x*182).toFixed(1)+' '+y.toFixed(1)+'h.1';k%2?a+=c:b+=c}
+    if(a)add(a,.9,3);if(b)add(b,.5,2)}
+  return out}
+function art(s,d){const NS='http://www.w3.org/2000/svg',v=document.createElementNS(NS,'svg');v.setAttribute('class','art');v.setAttribute('viewBox','0 0 200 60');v.setAttribute('preserveAspectRatio','none');v.setAttribute('aria-hidden','true');
+  v.paint=()=>v.replaceChildren(...figure(s,d).map(([p,o,w])=>{const e=document.createElementNS(NS,'path');e.setAttribute('d',p);e.setAttribute('opacity',Math.max(.08,o));e.style.strokeWidth=w;return e}));
+  v.paint();return v}
 function drawBlock(s){
-  const d=cur.d,on=s.en==null||!!d[s.en];let menu=null,box;
+  const d=cur.d,on=s.en==null||!!d[s.en],pic=s.n==='IR'?null:art(s,d);let menu=null,box;
   if(s.ty!=null){menu=el('select',{disabled:busy,onchange:e=>{d[s.ty]=+e.target.value;fixSw(d,s);box.replaceWith(drawBlock(s));live(()=>sendSlot(d,s))}},...s.fx.map((f,i)=>el('option',{value:i,textContent:f[0],style:'background:#312d2a'})));
     menu.value=d[s.ty];menu.setAttribute('aria-label','Tipo de '+s.n)}
-  const knobs=el('div',{className:'knobs'},...fxOf(d,s)[1].map(p=>drawParam(d,p)));
+  const knobs=el('div',{className:'knobs'},...fxOf(d,s)[1].map(p=>drawParam(d,p,()=>pic&&pic.paint())));
   if(s.n==='Amp'){
-    box=el('div',{className:'amp'},el('div',{className:'plate'},el('b',{textContent:'Amp'}),menu,el('span',{className:'lamp'})),el('div',{className:'face'},knobs),el('div',{className:'cloth'}));
+    box=el('div',{className:'amp'},el('div',{className:'plate'},el('b',{textContent:'Amp'}),menu,el('span',{className:'lamp'})),el('div',{className:'face'},knobs),el('div',{className:'cloth'},pic));
     AMPS[d[s.ty]].forEach((c,i)=>box.style.setProperty(['--skin','--face','--cloth','--tint'][i],c));return box}
   if(s.n==='IR'){
     const n=CONES[d[s.ty]]||1,c=el('div',{className:'cones'},...Array.from({length:n},()=>el('span',{className:'cone'})));
@@ -324,16 +360,17 @@ function drawBlock(s){
     return box=el('div',{className:'cab'},el('div',{className:'plate'},el('b',{textContent:'IR'}),menu),c,knobs)}
   const foot=el('button',{className:'foot',textContent:s.n,disabled:busy,onclick:()=>{d[s.en]=d[s.en]?0:127;const v=!!d[s.en];box.classList.toggle('live',v);foot.setAttribute('aria-pressed',v);live(()=>cc(CC[s.en],toCC(d,s.en)))}});
   foot.setAttribute('aria-label','Prender o apagar '+s.n);foot.setAttribute('aria-pressed',on);
-  box=el('div',{className:'stomp'+(on?' live':'')},el('div',{className:'top'},el('span',{className:'led'}),s.n),...(menu?[menu]:[]),knobs,foot);
+  box=el('div',{className:'stomp'+(on?' live':'')},el('div',{className:'top'},el('span',{className:'led'}),s.n),...(menu?[menu]:[]),pic,knobs,foot);
   box.style.setProperty('--a',LOOK[s.n][s.ty==null?0:d[s.ty]]||LOOK[s.n][0]);box.style.setProperty('--fin',FINISH[s.n]);return box}
-function drawParam(d,p){
+function drawParam(d,p,redraw){
   const r=el('div',{className:'k'});
-  if(p.o){const m=el('select',{disabled:busy,onchange:e=>{d[p.i]=+e.target.value;live(()=>cc(CC[p.i],toCC(d,p.i)))}},...p.o.map(o=>el('option',{value:o[1],textContent:o[0],style:'background:#312d2a'})));
+  if(p.o){const m=el('select',{disabled:busy,onchange:e=>{d[p.i]=+e.target.value;redraw();live(()=>cc(CC[p.i],toCC(d,p.i)))}},...p.o.map(o=>el('option',{value:o[1],textContent:o[0],style:'background:#312d2a'})));
     m.value=near(p,d[p.i]);m.setAttribute('aria-label',p.n);r.append(m,p.n);return r}
-  const k=el('div',{className:'dial',tabIndex:busy?-1:0}),o=el('output'),first=d[p.i];let from=null;
+  const k=el('div',{className:'dial',tabIndex:busy?-1:0}),o=el('input',{className:'num',type:'text',inputMode:p.i===18?'text':'numeric',autocomplete:'off',maxLength:7,disabled:busy,title:'Toca para escribir el valor'}),first=d[p.i];let from=null;
+  o.setAttribute('aria-label',p.n+', escribir valor');
   const f=v=>p.i===18?((v*.12-6).toFixed(1)+' dB'):String(v);
-  const show=()=>{const v=d[p.i];k.style.setProperty('--v',Math.min(100,v));o.textContent=f(v);k.setAttribute('aria-valuenow',v);k.setAttribute('aria-valuetext',f(v))};
-  const set=v=>{if(busy)return;v=Math.max(0,Math.min(100,Math.round(v)));if(v===d[p.i])return;d[p.i]=v;show();knob(p.i)};
+  const show=()=>{const v=d[p.i];k.style.setProperty('--v',Math.min(100,v));o.value=f(v);k.setAttribute('aria-valuenow',v);k.setAttribute('aria-valuetext',f(v))};
+  const set=v=>{if(busy)return;v=Math.max(0,Math.min(100,Math.round(v)));if(v===d[p.i])return;d[p.i]=v;show();redraw();knob(p.i)};
   for(const[a,v]of[['role','slider'],['aria-label',p.n],['aria-valuemin',0],['aria-valuemax',100],['aria-disabled',busy]])k.setAttribute(a,v);
   k.title='Arrastra arriba o abajo. Doble clic: valor inicial.';
   k.onpointerdown=e=>{if(busy||e.button)return;from={y:e.clientY,x:e.clientX,v:d[p.i]};k.setPointerCapture(e.pointerId)};
@@ -343,6 +380,9 @@ function drawParam(d,p){
   k.addEventListener('wheel',e=>{if(document.activeElement!==k)return;e.preventDefault();set(d[p.i]-Math.sign(e.deltaY)*2)},{passive:false});
   k.onkeydown=e=>{const j={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10}[e.key];
     if(j)set(d[p.i]+j);else if(e.key==='Home')set(0);else if(e.key==='End')set(100);else return;e.preventDefault()};
+  o.onfocus=()=>setTimeout(()=>o.select());
+  o.onkeydown=e=>{if(e.key==='Enter')o.blur();else if(e.key==='Escape'){show();o.blur()}};
+  o.onblur=()=>{const m=o.value.replace(',','.').replace('−','-').match(/-?\d+(\.\d+)?/);if(m&&o.value!==f(d[p.i]))set(p.i===18?(+m[0]+6)/.12:+m[0]);show()};
   show();r.append(k,p.n,o);return r}
 const near=(p,v)=>p.o.reduce((a,b)=>Math.abs(b[1]-v)<Math.abs(a[1]-v)?b:a)[1];
 function fixSw(d,s){for(const p of fxOf(d,s)[1])d[p.i]=p.o?near(p,d[p.i]):Math.min(100,d[p.i])}
