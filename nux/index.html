@@ -71,6 +71,9 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 .cabpic{flex:1 1 200px;width:100%;height:200px;min-height:170px;max-height:250px;filter:drop-shadow(0 5px 8px #0008)}
 .size{font-weight:700;font-size:16px;display:flex;gap:10px;align-items:center}
 .mark{flex:none;padding:3px 9px;border-radius:5px;background:#141211;color:#f5f0e8;border:1px solid #ffffff59;font-weight:750;font-size:15px;line-height:1.2}
+.sty{display:flex;gap:5px}.sty i{font-style:normal;font-weight:700;font-size:13px;line-height:1.2;padding:3px 7px;border-radius:20px;background:#f5f0e8;color:#1b1816}
+#key{margin-top:22px;color:var(--dim)}#key summary{cursor:pointer;padding:10px 0;color:var(--ink);font-weight:600}
+#key dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px 16px;margin:6px 0 16px}#key dl div{display:flex;gap:9px;align-items:center}#key dt{flex:none;min-width:38px;text-align:center}#key dd{margin:0}
 .cloth{position:relative}.cloth .mark{position:absolute;right:10px;bottom:10px}
 /* pedales */
 .floor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px}
@@ -116,6 +119,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
     </div>
     <div id="nuxbar"><h2>En el NUX</h2><div id="slots"></div><button id="rest" disabled>Volver a como estaba</button></div>
     <div id="edit"></div>
+    <details id="key"><summary>Qué significan las siglas</summary><div>Primero la marca que evoca y después el estilo donde suele rendir mejor. FD-BL es Fender para blues.</div><dl id="keysty"></dl><dl id="keymark"></dl></details>
   </div>
 </main>
 <script>
@@ -357,8 +361,12 @@ const svg=(t,a,...k)=>{const e=document.createElementNS('http://www.w3.org/2000/
 /* Iniciales de la marca que evoca cada modelo, en letra propia. Vacío: sin fuente que lo confirme */
 const MARK={RL:'Roland',FD:'Fender',VX:'Vox',MS:'Marshall',FR:'Friedman',MB:'Mesa Boogie',DZ:'Diezel',AG:'Aguilar',RS:'Rocket Surgeon',NX:'NUX',AP:'Ampeg',MK:'Markbass',TE:'Trace Elliot',GB:'Gibson',MT:'Martin',TY:'Taylor'};
 const AMPMARK='RL FD FD VX MS MS FR MB DZ AG RS NX NX'.split(' '),IRMARK='MS VX FD FD MS RL FD MS AG AP MK TE GB GB MT GB GB TY MT'.split(' ');
-const mark=m=>{if(!MARK[m])return'';const e=el('span',{className:'mark',textContent:m,title:'Referencia: '+MARK[m]});e.setAttribute('role','img');e.setAttribute('aria-label','Referencia: '+MARK[m]);return e};
-const tagOf=(s,i)=>{const m=s.n==='Amp'?AMPMARK[i]:s.n==='IR'?IRMARK[i]:'';return MARK[m]?' · '+m:''};
+/* Estilo principal de cada modelo: orientación por uso habitual, no una regla */
+const STYLE={BL:'Blues',RK:'Rock',HR:'Hard rock',HM:'Heavy metal',PP:'Pop',IN:'Indie / post-punk',JZ:'Jazz',FN:'Funk',CT:'Country',FO:'Folk'};
+const AMPSTY='JZ BL CT IN RK RK HR HM HM RK RK FN FO'.split(' '),IRSTY='RK IN BL BL RK JZ CT HR RK RK FN FN RK FO FO FO FO PP CT'.split(' ');
+const code=(s,i)=>s.n==='Amp'?AMPMARK[i]+'-'+AMPSTY[i]:s.n==='IR'?IRMARK[i]+'-'+IRSTY[i]:'';
+const mark=(s,i)=>{const c=code(s,i),[m,y]=c.split('-'),t=MARK[m]+' para '+STYLE[y].toLowerCase(),e=el('span',{className:'mark',textContent:c,title:t});e.setAttribute('role','img');e.setAttribute('aria-label',t);return e};
+const tagOf=(s,i)=>code(s,i)&&' · '+code(s,i);
 function cabinet(t){
   const c=CABS[t],root=(vb,label,...k)=>svg('svg',{class:'cabpic',viewBox:vb,role:'img','aria-label':label},...k);
   if(!c){const[u,w,l,top,edge]=BODY[t-CABS.length]||BODY[0],X=60,q=(a,y)=>(X+a)+' '+y;
@@ -381,11 +389,11 @@ function drawBlock(s){
     menu.value=d[s.ty];menu.setAttribute('aria-label','Tipo de '+s.n)}
   const knobs=el('div',{className:'knobs'},...fxOf(d,s)[1].map(p=>drawParam(d,p,()=>pic&&pic.paint())));
   if(s.n==='Amp'){
-    box=el('div',{className:'amp'},el('div',{className:'plate'},el('b',{textContent:'Amp'}),menu,el('span',{className:'lamp'})),el('div',{className:'face'},knobs),el('div',{className:'cloth'},pic,mark(AMPMARK[d[s.ty]])));
+    box=el('div',{className:'amp'},el('div',{className:'plate'},el('b',{textContent:'Amp'}),menu,el('span',{className:'lamp'})),el('div',{className:'face'},knobs),el('div',{className:'cloth'},pic,mark(s,d[s.ty])));
     AMPS[d[s.ty]].forEach((c,i)=>box.style.setProperty(['--skin','--face','--cloth','--tint'][i],c));return box}
   if(s.n==='IR'){
     const[pic2,size]=cabinet(d[s.ty]);
-    return box=el('div',{className:'cab'},el('div',{className:'plate'},el('b',{textContent:'IR'}),menu),pic2,el('div',{className:'size'},mark(IRMARK[d[s.ty]]),size),knobs)}
+    return box=el('div',{className:'cab'},el('div',{className:'plate'},el('b',{textContent:'IR'}),menu),pic2,el('div',{className:'size'},mark(s,d[s.ty]),size),knobs)}
   const foot=el('button',{className:'foot',textContent:s.n,disabled:busy,onclick:()=>{d[s.en]=d[s.en]?0:127;const v=!!d[s.en];box.classList.toggle('live',v);foot.setAttribute('aria-pressed',v);live(()=>cc(CC[s.en],toCC(d,s.en)))}});
   foot.setAttribute('aria-label','Prender o apagar '+s.n);foot.setAttribute('aria-pressed',on);
   box=el('div',{className:'stomp'+(on?' live':'')},el('div',{className:'top'},el('span',{className:'led'}),s.n),...(menu?[menu]:[]),pic,knobs,foot);
@@ -440,6 +448,8 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
     for(const x of s){if(!lib.some(y=>y.name===x.name)){lib.push({name:x.name,d:x.d});n++}}
     store('nux.lib',lib);draw();say(n+' presets agregados.'+(n<s.length?' Los que ya tenías con el mismo nombre no los toqué.':''))}
   catch{say('Ese archivo no es un banco de esta página.',true)}};
+$('keysty').append(...Object.entries(STYLE).map(([k,v])=>el('div',{},el('dt',{className:'sty'},el('i',{textContent:k})),el('dd',{textContent:v}))));
+$('keymark').append(...Object.entries(MARK).map(([k,v])=>el('div',{},el('dt',{className:'mark',textContent:k}),el('dd',{textContent:v}))));
 $('conn').onclick=connect;
 draw();
 </script>
