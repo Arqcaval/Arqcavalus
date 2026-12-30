@@ -37,9 +37,12 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;pa
 /* espacios del NUX */
 #nuxbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:22px}
 #nuxbar h2{margin:0}
-#slots{display:flex;flex-wrap:wrap;gap:8px}
-.sp{width:46px;height:46px;border-radius:50%;padding:0;font-weight:700;font-size:17px;background:radial-gradient(circle at 35% 28%,#77706a,#3a3531 62%,#25211f)}
-.sp[aria-pressed=true]{background:radial-gradient(circle at 35% 28%,#ffe0ad,var(--on) 60%,#c97a1c);color:var(--onink);box-shadow:0 0 16px #ffb45477}
+#slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px;flex:1 1 100%}
+.sp{display:flex;gap:10px;align-items:center;text-align:left;padding:7px 10px;font-size:14px;line-height:1.2;min-height:52px}
+.sp b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:radial-gradient(circle at 35% 28%,#77706a,#3a3531 62%,#25211f)}
+.sp span{overflow-wrap:anywhere}
+.sp[aria-pressed=true]{border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}
+.sp[aria-pressed=true] b{background:radial-gradient(circle at 35% 28%,#ffe0ad,var(--on) 60%,#c97a1c);color:var(--onink)}
 #rest{padding:7px 11px;font-size:14px}
 /* perilla */
 .k{width:82px;text-align:center;font-size:13px;font-weight:600;user-select:none;-webkit-user-select:none}
@@ -80,7 +83,7 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;pa
 @media(max-width:1080px){.floor{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}}
 @media(max-width:820px){main,.rig{grid-template-columns:minmax(0,1fr)}main{padding:14px 14px 40px;gap:18px}header{padding:12px 14px}
 #lib{display:flex;overflow-x:auto;gap:8px;padding:3px 3px 8px}#lib .row{flex:0 0 200px}.pick{font-size:15px}
-.save input{flex-basis:100%}#nuxbar h2{flex-basis:100%}#slots{gap:6px}.sp{width:42px;height:42px}
+.save input{flex-basis:100%}#nuxbar h2{flex-basis:100%}#slots{grid-template-columns:repeat(2,minmax(0,1fr))}
 .floor{grid-template-columns:repeat(2,minmax(0,1fr))}.floor .stomp:first-child{grid-column:1/-1}.amp .face{padding:12px 4px}}
 @media(prefers-reduced-motion:no-preference){.stomp{transition:filter .15s}}
 </style>
@@ -184,6 +187,9 @@ FACT.splice(2,1);FACT.unshift(...SONGS);
 /* Púa disimulada: Bass bajo y T Screamer aprietan los graves, la ganancia comprime el ataque, el Delay rellena entre notas */
 const FAST={name:'Solo veloz (púa suave)',d:mk({...gate(1,18,70),...efx(1,5,72,42,28),...amp(6,66,50,32,72,46,40),...caja(7),...mod,...dly(0,44,24,24),...rev(2,42,20,50)})};
 FACT.unshift(FAST);
+/* Niveles emparejados con una simulación: [Master, IR Level]. OLD conserva la versión anterior para reconocerla en el NUX */
+const LEVEL={"Solo veloz (púa suave)":[61,51],"En la ciudad de la furia (Soda Stereo)":[70,49],"De música ligera (Soda Stereo)":[63,50],"Dreams (Fleetwood Mac)":[92,65],"Space Song (Beach House)":[62,51],"Obstacle 1 (Interpol)":[54,50],"Creep, coro (Radiohead)":[44,49],"Beat It, solo (Van Halen)":[61,51],"Clean con espacio":[74,50],"Overdrive suave":[45,50],"Solo tipo Crazy Train":[68,51]};
+const OLD=structuredClone(FACT);for(const s of FACT)[s.d[11],s.d[18]]=LEVEL[s.name];
 /* ---------- Guardado local ---------- */
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -192,6 +198,9 @@ const okSound=s=>s&&typeof s.name==='string'&&Array.isArray(s.d)&&s.d.length===3
 let lib=load('nux.lib',null); if(!Array.isArray(lib)||!lib.every(okSound))lib=structuredClone(FACT);
 if(!load('nux.songs1',0)){for(const x of SONGS)if(!lib.some(y=>y.name===x.name))lib.push(structuredClone(x));store('nux.lib',lib);store('nux.songs1',1)}
 if(!load('nux.fast1',0)){if(!lib.some(y=>y.name===FAST.name))lib.unshift(structuredClone(FAST));store('nux.lib',lib);store('nux.fast1',1)}
+if(!load('nux.level1',0)){for(const s of lib){const o=OLD.find(x=>x.name===s.name);if(o&&String(o.d)===String(s.d))s.d=FACT.find(x=>x.name===s.name).d.slice()}
+  store('nux.lib',lib);store('nux.level1',1)}
+let names=load('nux.names',{});
 let backup=load('nux.backup',null); if(!Array.isArray(backup)||backup.length!==7)backup=null;
 let cur=structuredClone(lib[0]||FACT[0]), sel={lib:0}, nux=Array(7).fill(null), chan=0, ready=false, busy=false;
 const $=id=>document.getElementById(id);
@@ -270,7 +279,10 @@ async function guard(fn){busy=true;draw();try{await fn()}catch(e){say(e.message,
 /* ---------- Pantalla ---------- */
 const el=(t,o={},...k)=>{const e=Object.assign(document.createElement(t),o);e.append(...k);return e};
 const ampName=d=>fxOf(d,SLOTS[2])[0];
-function openSlot(i){cur={name:'NUX '+(i+1),d:nux[i].slice()};sel={slot:i};draw()}
+/* El NUX no guarda nombres: se recuerdan aquí y se comprueban contra lo que el NUX tiene de verdad */
+const slotName=i=>{const d=nux[i];if(!d)return'';const n=names[i];if(n&&okSound(n)&&same(n.d,d))return n.name;
+  const m=lib.find(s=>same(s.d,d))||OLD.find(s=>same(s.d,d));return m?m.name:''};
+function openSlot(i){cur={name:slotName(i)||'NUX '+(i+1),d:nux[i].slice()};sel={slot:i};draw()}
 function draw(){
   $('lib').replaceChildren(...lib.map((s,i)=>{
     const b=el('button',{className:'pick',disabled:busy,onclick:()=>{cur=structuredClone(s);sel={lib:i};draw();play()}},s.name,el('small',{textContent:ampName(s.d)}));
@@ -278,8 +290,8 @@ function draw(){
     const x=el('button',{className:'del',textContent:'✕',disabled:busy,onclick:()=>{if(confirm('¿Borrar "'+s.name+'" de tu banco?')){lib.splice(i,1);store('nux.lib',lib);sel={};draw()}}});
     x.setAttribute('aria-label','Borrar '+s.name);return el('div',{className:'row'},b,x)}));
   $('slots').replaceChildren(...nux.map((d,i)=>{
-    const b=el('button',{className:'sp',textContent:i+1,disabled:busy||!ready,title:d?ampName(d):'Conecta el NUX',onclick:async()=>{chan=i;turn++;openSlot(i);try{await cc(49,i)}catch(e){say(e.message,true)}}});
-    b.setAttribute('aria-label','Preset '+(i+1)+(d?', '+ampName(d):''));b.setAttribute('aria-pressed',sel.slot===i);return b}));
+    const b=el('button',{className:'sp',disabled:busy||!ready,onclick:async()=>{chan=i;turn++;openSlot(i);try{await cc(49,i)}catch(e){say(e.message,true)}}},el('b',{textContent:i+1}),el('span',{textContent:d?slotName(i)||ampName(d):'—'}));
+    b.setAttribute('aria-label','Preset '+(i+1)+(d?', '+(slotName(i)||ampName(d)):''));b.setAttribute('aria-pressed',sel.slot===i);return b}));
   $('name').value=cur.name;$('burn').disabled=!ready||busy;$('rest').disabled=!ready||busy||!backup;$('keep').disabled=busy;
   const [g,pd,am,cb,mo,de,re]=SLOTS.map(drawBlock);
   $('edit').replaceChildren(el('div',{className:'rig'},am,cb),el('div',{className:'floor'},g,pd,mo,de,re));
@@ -336,11 +348,11 @@ $('keep').onclick=()=>{const n=cur.name.trim()||'Sin nombre';cur.name=n;const i=
 $('slot').append(...Array.from({length:7},(_,i)=>el('option',{value:i,textContent:'Preset '+(i+1)})));
 $('burn').onclick=()=>{const i=+$('slot').value,n=cur.name;
   if(!confirm('Voy a reemplazar el Preset '+(i+1)+' del NUX ('+ampName(nux[i])+') con "'+n+'".'))return;
-  guard(async()=>{say('Grabando…');const ok=await burn(i,cur.d.slice());
+  guard(async()=>{say('Grabando…');const ok=await burn(i,cur.d.slice());names[i]={name:n.trim()||'Sin nombre',d:nux[i].slice()};store('nux.names',names);
     say(ok?'Listo: "'+n+'" quedó grabado en el Preset '+(i+1)+' y lo comprobé.':'Lo grabé, pero el NUX devolvió valores distintos. Escúchalo antes de confiar.',!ok)})};
 $('rest').onclick=()=>{if(!confirm('Voy a devolver los 7 presets del NUX a como estaban la primera vez que lo conectaste aquí.'))return;
   guard(async()=>{const bad=[];for(let i=0;i<7;i++){say('Restaurando '+(i+1)+' de 7');if(!await burn(i,backup[i]))bad.push(i+1)}
-    openSlot(chan);say(bad.length?'Restaurado, pero revisa los presets: '+bad.join(', '):'Listo, el NUX quedó como estaba.',!!bad.length)})};
+    names={};store('nux.names',names);openSlot(chan);say(bad.length?'Restaurado, pero revisa los presets: '+bad.join(', '):'Listo, el NUX quedó como estaba.',!!bad.length)})};
 $('exp').onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify({app:'nux-sonidos',sounds:lib,backup},null,1)],{type:'application/json'})),download:'mis sonidos NUX.json'});
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('imp').onclick=()=>$('file').click();
