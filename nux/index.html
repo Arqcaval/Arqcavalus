@@ -298,17 +298,16 @@ function draw(){
 }
 /* bocinas que se dibujan por caja */
 const CONES=[4,2,4,1,4,2,2,4,8,8,4,4];
-/* Diseño propio. Pedales: el color dice qué hace (azul comprime, verde filtra, violeta modula, de ámbar a vino según cuánto distorsiona).
-   Amps: [mueble, panel, tela, tinta], de claros los limpios a oscuros los de más ganancia. */
+/* Diseño propio; solo el color de base recuerda al equipo que cada modelo evoca. Amps: [mueble, panel, tela, tinta] */
 const LOOK={
  Gate:['#6d747b'],
- EFX:['#1f7d72','#6c53a8','#8a4f9e','#5a5fb0','#96691a','#a85c14','#6d7424','#56636e','#7a2a52','#ab4a1c','#a5382a','#8f6d12','#8c2536','#2a6ca0'],
- Mod:['#6a4fb0','#4f5fb5','#7d56b8','#8f4aa0','#5b4596','#95508a'],
+ EFX:['#33373b','#5d6266','#2a6e69','#b0520c','#856a22','#35743a','#646a70','#4c5a66','#66696d','#a82a2c','#8f1f24','#8a6912','#b45309','#6e645a'],
+ Mod:['#b0520c','#626d76','#2b6aa0','#355372','#5d6266','#2a6e69'],
  Delay:['#35699c','#1f7a99','#4a6296','#256f86'],
  Reverb:['#2f7f6f','#246f63','#4a7a52','#3f7a80']};
-const AMPS=[['#8b98a0','#e3e9ea','#66737b','#1d2529'],['#a08a62','#efe3c6','#8a7350','#2a2115'],['#7f9384','#e6ebdd','#5f7365','#1d2720'],['#7a4b34','#e8cda4','#5d3a2a','#2b170d'],
- ['#4d3a30','#dcb877','#6b5232','#2a1b08'],['#5c3f1f','#e0c077','#7a5a2c','#2a1b08'],['#5e2320','#e0a58c','#43201d','#2b0f0a'],['#3b3d42','#b9bdc4','#24262a','#15171a'],['#2c2f45','#aab2d8','#1d2033','#10132a'],
- ['#1f4a5c','#b8dbe4','#17323e','#0b2028'],['#274a4a','#bfe0d8','#1a3434','#0c2320'],['#2f4066','#c0cdea','#1f2b47','#0f1830'],['#8a5a33','#edd3a8','#5b3a20','#2b1a0b']];
+const AMPS=[['#2b2d30','#c9ced2','#3c4044','#15171a'],['#26272a','#cfd6da','#8a8d8f','#15181a'],['#242629','#bccbd8','#9a9d9e','#101820'],['#2d2320','#cf957d','#7a5636','#2b0f08'],
+ ['#222224','#d8b25c','#2e2d2c','#241803'],['#28262a','#e0bf74','#8d8069','#241803'],['#1f1f21','#c9a24a','#37302a','#201502'],['#232427','#bfc3c8','#3c3e42','#131517'],['#1f2126','#aeb9cc','#2f343d','#0f141d'],
+ ['#25272a','#b4bcc0','#1d1f21','#101416'],['#2a2a2c','#c4c0b4','#232325','#17150f'],['#26282c','#b7bcc8','#1f2124','#101319'],['#5a3b26','#dcc096','#3d2a1c','#241507']];
 const FINISH={Gate:'none',EFX:'repeating-linear-gradient(135deg,#0000 0 14px,#ffffff0d 14px 28px)',Mod:'repeating-radial-gradient(circle at 50% 115%,#0000 0 16px,#ffffff12 16px 19px)',
  Delay:'repeating-linear-gradient(90deg,#0000 0 22px,#ffffff10 22px 25px)',Reverb:'radial-gradient(circle at 50% 0,#ffffff2e,#0000 62%)'};
 function drawBlock(s){
