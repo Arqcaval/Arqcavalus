@@ -19,6 +19,8 @@ button.main{background:var(--on);border-color:var(--on);color:var(--onink);font-
 :focus-visible{outline:2px solid var(--on);outline-offset:3px}
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
 h1{font-size:20px;margin:0}
+#tunb[aria-pressed=true]{border-color:var(--on);color:var(--on)}#tun{max-width:560px;margin:14px auto 0;padding:14px 16px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:center;width:calc(100% - 28px)}#tun[hidden]{display:none}#tstr{display:flex;justify-content:center;gap:8px}#tstr span{width:38px;padding:5px 0;border:1px solid var(--line);border-radius:8px;color:var(--dim);font-weight:650}#tstr .at{border-color:var(--on);color:var(--on)}
+#tnote{font-size:76px;line-height:1.15;font-weight:750;margin:4px 0}#tnote small{font-size:26px;font-weight:600;color:var(--dim)}#tun.ok #tnote,#tun.ok #tsay{color:#6fd36f}#tun.old #tnote{opacity:.45}#tbar{position:relative;height:26px;border-radius:13px;background:#0006}#tbar i{position:absolute;left:46%;right:46%;top:0;bottom:0;background:#6fd36f40}#tbar b{position:absolute;top:2px;bottom:2px;left:50%;width:6px;margin-left:-3px;border-radius:3px;background:var(--on);opacity:0}#tun.on #tbar b{opacity:1}#tun.ok #tbar b{background:#6fd36f}#tsay{margin-top:9px;font-size:16px;min-height:1.4em}
 #msg{flex:1 1 260px;color:var(--dim)}
 #msg.bad{color:var(--warn)}
 main{display:grid;grid-template-columns:250px minmax(0,1fr);gap:26px;max-width:1240px;margin:0 auto;padding:20px 20px 50px}
@@ -113,8 +115,9 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 <header>
   <h1>NUX Sonidos</h1>
   <div id="msg" role="status">Prende el NUX, cierra su app en el celular y conéctalo.</div>
-  <button id="conn" class="main">Conectar</button>
+  <button id="tunb" aria-pressed="false">Afinador</button><button id="conn" class="main">Conectar</button>
 </header>
+<section id="tun" aria-label="Afinador" hidden><div id="tstr"></div><div id="tnote">–</div><div id="tbar"><i></i><b></b></div><div id="tsay" role="status"></div></section>
 <main>
   <div>
     <h2>Mis presets</h2>
@@ -637,15 +640,47 @@ let rec=null,picked=false;const isNux=l=>/nux|mighty/i.test(l||'');$('gdev').onc
 $('gneu').onclick=async()=>{try{if(neu){await neuOff();gsay('Regresó tu sonido.')}else{await neuOn();gsay('El NUX está en neutro: sin efectos y con el ampli plano. No se graba nada en el ampli.')}}catch(e){gsay(e.message,true)}};
 const MIC=()=>navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
 async function devs(){try{const a=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.label),v=$('gdev').value;$('gdevs').hidden=a.length<2;$('gdev').replaceChildren(...a.map(d=>el('option',{value:d.deviceId,textContent:d.label})));if(a.some(d=>d.deviceId===v))$('gdev').value=v}catch{}}
+const micErr=e=>e.name==='NotFoundError'||e.name==='OverconstrainedError'?'No encuentro la entrada de audio. Conéctala y prueba otra vez.':'No me diste permiso para usar el audio, o el navegador no lo permite.';
+/* abre la entrada elegida; si el NUX está por USB y no se eligió otra, usa el NUX */
+async function openIn(){const dev=$('gdev').value,A={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};
+  let st=await navigator.mediaDevices.getUserMedia({audio:dev?{...A,deviceId:{exact:dev}}:A});await devs();
+  if(!picked){const o=[...$('gdev').options].find(x=>isNux(x.text));if(o&&!isNux(st.getAudioTracks()[0].label)){try{const s2=await navigator.mediaDevices.getUserMedia({audio:{...A,deviceId:{exact:o.value}}});st.getTracks().forEach(t=>t.stop());st=s2;$('gdev').value=o.value}catch{}}}
+  return[st,isNux(st.getAudioTracks()[0].label)]}
+/* ---------- Afinador ---------- */
+const NOTE=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],STR=[40,45,50,55,59,64];
+/* YIN: busca el período que mejor se repite */
+function pitch(x,fs){const hi=Math.min(Math.floor(fs/55),x.length>>2),lo=Math.floor(fs/1100),W=x.length-hi-1,c=new Float64Array(hi+1);let s=0,p=0;for(const v of x)p+=v*v;p/=x.length;if(p<4e-7)return null;c[0]=1;
+  for(let t=1;t<=hi;t++){let d=0;for(let i=0;i<W;i++){const e=x[i]-x[i+t];d+=e*e}s+=d;c[t]=s?d*t/s:1}
+  let t=-1;for(let k=lo;k<hi;k++)if(c[k]<.14){while(k+1<hi&&c[k+1]<c[k])k++;t=k;break}
+  if(t<0){let m=lo;for(let k=lo;k<hi;k++)if(c[k]<c[m])m=k;if(c[m]>.3)return null;t=m}
+  const a=c[t-1],b=c[t],q=c[t+1]??b,den=a-2*b+q;return fs/(t+(den>0?(a-q)/2/den:0))}
+let tun=null;
+function tunOff(){if(!tun)return;const t=tun;tun=null;t.stop();$('tun').hidden=true;$('tunb').setAttribute('aria-pressed',false)}
+function tunShow(f){const n=69+12*Math.log2(f/440),k=Math.round(n),c=(n-k)*100,ok=Math.abs(c)<4,T=$('tun');T.classList.add('on');T.classList.remove('old');T.classList.toggle('ok',ok);
+  $('tnote').replaceChildren(NOTE[(k%12+12)%12],el('small',{textContent:Math.floor(k/12)-1}));T.querySelector('#tbar b').style.left=50+Math.max(-50,Math.min(50,c))*.96+'%';
+  let s=0;STR.forEach((m,i)=>{if(Math.abs(n-m)<Math.abs(n-STR[s]))s=i});[...$('tstr').children].forEach((e,i)=>e.classList.toggle('at',i===s&&Math.abs(n-STR[s])<2.5));
+  $('tsay').textContent=ok?'Afinada':(c<0?'Baja: aprieta un poco':'Alta: afloja un poco')+' ('+(c>0?'+':'−')+Math.abs(Math.round(c))+' cents)'}
+$('tstr').append(...['E','A','D','G','B','E'].map(t=>el('span',{textContent:t})));
+$('tunb').onclick=async()=>{if(tun)return tunOff();if(!MIC())return say('Este navegador no deja usar el micrófono. En iPhone usa Bluefy; en la PC, Chrome.',true);
+  if(rec)rec.stop();$('tunb').disabled=true;$('tun').hidden=false;$('tun').className='';$('tnote').textContent='–';$('tsay').textContent='Abriendo el audio…';$('tunb').setAttribute('aria-pressed',true);
+  let st,ac;try{[st]=await openIn()}catch(e){$('tunb').disabled=false;$('tun').hidden=true;$('tunb').setAttribute('aria-pressed',false);return say(micErr(e),true)}
+  ac=new(window.AudioContext||window.webkitAudioContext)();try{await ac.resume()}catch{}
+  const mine=ready&&!neu;if(mine)try{await neuOn()}catch{}
+  const src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(2048,2,2),D=Math.max(1,Math.round(ac.sampleRate/16000)),fs=ac.sampleRate/D,N=Math.round(fs*.13),buf=new Float64Array(N);let z1=0,z2=0,hist=[],last=0,acc=0,ph=0;const g=1-Math.exp(-PI2*1300/ac.sampleRate);
+  tun={stop(){pr.onaudioprocess=null;try{src.disconnect();pr.disconnect()}catch{}st.getTracks().forEach(t=>t.stop());ac.close().catch(()=>{});if(mine)neuOff().catch(()=>{})}};
+  $('tunb').disabled=false;$('tsay').textContent='Toca una cuerda sola';
+  pr.onaudioprocess=e=>{const b=e.inputBuffer,L=b.getChannelData(0),R=b.getChannelData(b.numberOfChannels>1?1:0);let pl=0,pr2=0;for(let i=0;i<L.length;i+=4){pl+=L[i]*L[i];pr2+=R[i]*R[i]}const C=pr2>pl?R:L,out=[];
+    for(let i=0;i<C.length;i++){z1+=g*(C[i]-z1);z2+=g*(z1-z2);if(++ph>=D){ph=0;out.push(z2)}}
+    buf.copyWithin(0,out.length);buf.set(out,N-out.length);const f=pitch(buf,fs),now=performance.now();
+    if(f){if(hist.length&&Math.abs(12*Math.log2(f/hist[hist.length-1]))>.6)hist=[];hist.push(f);if(hist.length>7)hist.shift();if(hist.length>=2){last=now;tunShow([...hist].sort((a,b)=>a-b)[hist.length>>1])}}
+    else{hist=[];if(last&&now-last>1200)$('tun').classList.add('old')}};
+  src.connect(pr);pr.connect(ac.destination)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tunOff()});
 $('grec').onclick=async()=>{
   if(rec)return rec.stop();
   if(!MIC())return gsay('Este navegador no deja grabar. Usa Subir audio, o graba en la PC con Chrome.',true);
-  let st;const mine=ready&&!neu;$('grec').disabled=true;const dev=$('gdev').value,A={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};
-  try{st=await navigator.mediaDevices.getUserMedia({audio:dev?{...A,deviceId:{exact:dev}}:A})}catch(e){$('grec').disabled=false;return gsay(e.name==='NotFoundError'||e.name==='OverconstrainedError'?'No encuentro la entrada de audio. Conecta la interfaz y prueba otra vez.':'No me diste permiso para usar el audio, o el navegador no lo permite. También puedes usar Subir audio.',true)}
-  await devs();
-  /* si el NUX está por USB y no se eligió otra entrada, se usa el NUX */
-  if(!picked){const o=[...$('gdev').options].find(x=>isNux(x.text));if(o&&!isNux(st.getAudioTracks()[0].label)){try{const s2=await navigator.mediaDevices.getUserMedia({audio:{...A,deviceId:{exact:o.value}}});st.getTracks().forEach(t=>t.stop());st=s2;$('gdev').value=o.value}catch{}}}
-  const direct=isNux(st.getAudioTracks()[0].label);
+  tunOff();const mine=ready&&!neu;$('grec').disabled=true;let st,direct;
+  try{[st,direct]=await openIn()}catch(e){$('grec').disabled=false;return gsay(micErr(e)+' También puedes usar Subir audio.',true)}
   if(mine){gsay('Poniendo el NUX en neutro…');try{await neuOn();await wait(400)}catch(e){st.getTracks().forEach(t=>t.stop());$('grec').disabled=false;neuOff().catch(()=>{});return gsay(e.message,true)}}
   const clean=neu,ac=new(window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,2,2),L=[],R=[];let n=0,done=false;const max=20*ac.sampleRate;
   try{await ac.resume()}catch{}take=null;$('gnew').hidden=true;$('grec').disabled=false;$('grec').textContent='Parar';$('grec').classList.add('main');gsay('Grabando'+(clean?direct?' la guitarra pura, por USB':' con el NUX en neutro':'')+'. Toca acordes, cuerdas sueltas y un solo.');
