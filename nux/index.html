@@ -60,7 +60,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 .knobs{display:flex;flex-wrap:wrap;gap:12px 8px}
 /* ampli y caja */
 #gtr{margin:0 0 14px;padding:4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}#gtr summary{cursor:pointer;padding:9px 0;font-weight:600}#gnow{font-weight:400}#gtr[open]{padding-bottom:14px}
-.grow{display:flex;gap:8px;margin-bottom:10px}.grow[hidden]{display:none}.grow select{flex:1;min-width:0;min-height:44px;font-size:16px}#gspec,#gwave{display:block;width:100%;height:84px;border-radius:8px;background:#0005}#gwave{height:64px}#gspec path,#gwave path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.grow{display:flex;gap:8px;margin-bottom:10px}.grow[hidden]{display:none}#gnn{flex:1;min-width:0;background:#0004;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;color:var(--ink)}#gren,#gdel{min-width:46px;font-size:17px}.grow select{flex:1;min-width:0;min-height:44px;font-size:16px}#gspec,#gwave{display:block;width:100%;height:84px;border-radius:8px;background:#0005}#gwave{height:64px}#gspec path,#gwave path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .gax{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:3px}.gkey{display:flex;gap:16px;font-size:13px;margin:4px 0 8px}.gkey i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.k1{background:#7fb8d6}.k2{background:var(--on)}
 #gneu[aria-pressed=true]{border-color:var(--on);color:var(--on)}#gsug{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}#gsug:empty{display:none}#gsug button{min-height:38px;padding:6px 12px;font-size:14px;border-radius:19px}#gsug button[aria-pressed=true]{border-color:var(--on)}#gsay{margin-top:9px;font-size:14px;color:var(--dim)}#gsay.bad{color:var(--warn)}#gnew{margin-top:10px}#gname{width:100%;margin-top:8px;background:#0004;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;color:var(--ink)}
 #mix{position:sticky;top:0;z-index:5;margin:0 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 18px #0007;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 16px;align-items:center}
@@ -139,7 +139,8 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
     </div>
     <div id="nuxbar"><h2>En el NUX</h2><div id="slots"></div><button id="rest" disabled>Volver a como estaba</button></div>
     <details id="gtr"><summary>Mi guitarra: <span id="gnow"></span></summary>
-      <div class="grow"><select id="gsel" aria-label="Guitarra"></select><button class="del" id="gdel" aria-label="Borrar esta guitarra">✕</button></div>
+      <div class="grow"><select id="gsel" aria-label="Guitarra"></select><button class="del" id="gren" aria-label="Cambiar nombre" title="Cambiar nombre">✎</button><button class="del" id="gdel" aria-label="Borrar esta guitarra">✕</button></div>
+      <div class="grow" id="gedit" hidden><input id="gnn" maxlength="30" aria-label="Nombre nuevo" autocomplete="off" autocorrect="off" spellcheck="false"><button id="gnok" class="main">Cambiar</button><button id="gnno">Cancelar</button></div>
       <svg id="gspec" viewBox="0 0 200 60" preserveAspectRatio="none" role="img" aria-label="Graves, medios y agudos"></svg>
       <div class="gax"><span>Graves</span><span>Medios</span><span>Agudos</span></div>
       <div class="gkey"><span><i class="k1"></i>Tu guitarra</span><span><i class="k2"></i>Con el preset</span></div>
@@ -623,10 +624,15 @@ const smooth=b=>'M'+b.map((v,k)=>(k*200/(BN-1)).toFixed(1)+' '+Math.max(3,Math.m
 function specPaint(y){$('gspec').replaceChildren(svg('path',{d:smooth(take?take.b:gcur()?.b||B0),stroke:'#7fb8d6','stroke-width':2.4}),svg('path',{d:smooth(bands(y)),stroke:'#ffb454','stroke-width':2.4}))}
 const wave=(x,n=130)=>{const B=Math.max(1,Math.floor(x.length/n)),e=[];let t=1e-6;for(let i=0;i<n;i++){let m=0;for(let j=i*B;j<(i+1)*B&&j<x.length;j++)m=Math.max(m,Math.abs(x[j]));e.push(m);t=Math.max(t,m)}return'M'+e.map((v,i)=>{const q=Math.max(.4,27*v/t);return(i*2+1)+' '+(30-q).toFixed(1)+'V'+(30+q).toFixed(1)}).join('M')};
 const gsay=(t,bad)=>{$('gsay').textContent=t;$('gsay').classList.toggle('bad',!!bad)};
-function drawG(){$('gnow').textContent=take?'grabación sin guardar':gcur()?gon:'genérica';$('gsel').replaceChildren(el('option',{value:'',textContent:'Guitarra genérica'}),...gtrs.list.map(g=>el('option',{value:g.n,textContent:g.n})));$('gsel').value=gcur()?gon:'';$('gdel').disabled=!gcur();$('gnew').hidden=!take}
+function drawG(){$('gnow').textContent=take?'grabación sin guardar':gcur()?gon:'genérica';$('gsel').replaceChildren(el('option',{value:'',textContent:'Guitarra genérica'}),...gtrs.list.map(g=>el('option',{value:g.n,textContent:g.n})));$('gsel').value=gcur()?gon:'';$('gdel').disabled=$('gren').disabled=!gcur();$('gedit').hidden=true;$('gnew').hidden=!take}
 const saveG=()=>{gtrs.t=Date.now();const ok=store('nux.gtrs',gtrs);if(onBank)onBank();return ok};
 $('gsel').onchange=e=>{take=null;gon=e.target.value;store('nux.gtr',gon);setSrc()};
 $('gdel').onclick=()=>{if(!gcur()||!confirm('¿Borrar los datos de "'+gon+'"?'))return;gtrs.list=gtrs.list.filter(g=>g.n!==gon);gon='';store('nux.gtr',gon);saveG();setSrc()};
+$('gren').onclick=()=>{if(!gcur())return;const o=$('gedit').hidden;$('gedit').hidden=!o;if(o){$('gnn').value=gon;$('gnn').focus();$('gnn').select()}};
+$('gnno').onclick=()=>$('gedit').hidden=true;$('gnn').onkeydown=e=>{if(e.key==='Enter')$('gnok').click();else if(e.key==='Escape')$('gnno').click()};
+$('gnok').onclick=()=>{const g=gcur(),n=$('gnn').value.trim();if(!g)return;if(!n)return gsay('Escribe un nombre.',true);if(n===gon)return $('gnno').click();
+  if(gtrs.list.some(x=>x!==g&&plain(x.n)===plain(n)))return gsay('Ya tienes otra guitarra llamada "'+n+'". Usa otro nombre.',true);
+  const old=gon;g.n=gon=n;store('nux.gtr',gon);const ok=saveG();drawG();if(take)sug(true);gsay(ok?'"'+old+'" ahora se llama "'+n+'".':'No pude guardarlo en este navegador.',!ok)};
 $('gtr').ontoggle=()=>mixSoon();
 /* pasa el audio a 16 kHz promediando; elige el canal que más suena */
 function taken(chs,rate,how=''){let c=chs[0],m=-1;for(const x of chs){let p=0;for(let i=0;i<x.length;i+=7)p+=x[i]*x[i];if(p>m){m=p;c=x}}
