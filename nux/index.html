@@ -22,7 +22,7 @@ h1{font-size:20px;margin:0}
 #man{max-width:700px;margin:14px auto 0;padding:6px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);width:calc(100% - 28px)}#man[hidden]{display:none}#man details+details{border-top:1px solid var(--line)}#man summary{cursor:pointer;padding:13px 0;font-weight:650;font-size:17px}#man ol,#man ul{margin:0 0 12px;padding-left:22px}#man li{margin:6px 0;line-height:1.45}#man p{margin:0 0 14px;line-height:1.45}
 #cal{position:sticky;top:0;z-index:9;max-width:560px;margin:14px auto 0;padding:16px;border:1px solid var(--on);border-radius:14px;background:var(--panel);text-align:center;width:calc(100% - 28px);box-shadow:0 8px 22px #000a}#cal[hidden]{display:none}#cstep{color:var(--dim)}#cname{font-size:21px;font-weight:700;margin:3px 0}#cdo{font-size:30px;font-weight:750;line-height:1.2;margin:8px 0 12px;min-height:1.2em}#cal.go #cdo{color:#6fd36f}#cbar{height:16px;margin-bottom:14px}
 #tunb[aria-pressed=true]{border-color:var(--on);color:var(--on)}#tun{max-width:560px;margin:14px auto 0;padding:14px 16px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:center;width:calc(100% - 28px)}#tun[hidden]{display:none}#tstr{display:flex;justify-content:center;gap:8px}#tstr button{flex:1;max-width:52px;min-height:44px;padding:4px 0;color:var(--dim);font-weight:700;font-size:18px}#tstr button[aria-pressed=true]{background:var(--on);color:#241803}#tstr .at{border-color:var(--on);color:var(--on)}
-#tnote{font-size:76px;line-height:1.15;font-weight:750;margin:4px 0}#tnote small{font-size:26px;font-weight:600;color:var(--dim)}#tun.ok #tnote,#tun.ok #tsay{color:#6fd36f}#tun.old #tnote{opacity:.45}#tbar{position:relative;height:26px;border-radius:13px;background:#0006}#tbar i{position:absolute;left:46%;right:46%;top:0;bottom:0;background:#6fd36f40}#tbar b{position:absolute;top:2px;bottom:2px;left:50%;width:6px;margin-left:-3px;border-radius:3px;background:var(--on);opacity:0;transition:left .12s linear}#tun.on #tbar b{opacity:1}#tun.ok #tbar b{background:#6fd36f}#thint{margin-top:6px;font-size:13px;color:var(--dim)}#tsay{margin-top:9px;font-size:19px;font-weight:650;min-height:1.4em}
+#tnote{font-size:76px;line-height:1.15;font-weight:750;margin:4px 0}#tnote small{font-size:26px;font-weight:600;color:var(--dim)}#tun.ok #tnote,#tun.ok #tsay{color:#6fd36f}#tun.old #tnote{opacity:.45}#tbar{position:relative;height:26px;border-radius:13px;background:#0006}#tbar i{position:absolute;left:46%;right:46%;top:0;bottom:0;background:#6fd36f40}#tbar b{position:absolute;top:2px;bottom:2px;left:50%;width:6px;margin-left:-3px;border-radius:3px;background:var(--on);opacity:0;transition:left .05s linear}#tun.on #tbar b{opacity:1}#tun.ok #tbar b{background:#6fd36f}#tl{grid-template-columns:auto minmax(0,1fr);margin-top:8px;color:var(--dim)}#tlev{height:8px}#tlev b{background:#7fb8d6}#thint{margin-top:6px;font-size:13px;color:var(--dim)}#tsay{margin-top:9px;font-size:19px;font-weight:650;min-height:1.4em}
 #msg{flex:1 1 260px;color:var(--dim)}
 #msg.bad{color:var(--warn)}
 main{display:grid;grid-template-columns:250px minmax(0,1fr);gap:26px;max-width:1240px;margin:0 auto;padding:20px 20px 50px}
@@ -129,7 +129,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
   <details><summary>Si algo falla</summary><ul><li><b>No aparece el NUX</b>: cierra su app y apaga y prende el NUX.</li><li><b>No ves algo nuevo</b>: recarga la página.</li><li><b>No conecta en Safari</b>: en iPhone y iPad usa Bluefy; en la PC, Chrome.</li></ul></details>
 </section>
 <section id="cal" aria-label="Calibrar volumen" hidden><div id="cstep"></div><div id="cname"></div><div id="cdo" role="status"></div><div class="bar" id="cbar"><b></b></div><button id="cno">Cancelar</button></section>
-<section id="tun" aria-label="Afinador" hidden><div id="tstr"></div><div id="tnote">–</div><div id="tbar"><i></i><b></b></div><div id="tsay" role="status"></div><div id="thint">Acerca el aparato al NUX. Si hay ruido, toca arriba la cuerda que vas a afinar.</div></section>
+<section id="tun" aria-label="Afinador" hidden><div id="tstr"></div><div id="tnote">–</div><div id="tbar"><i></i><b></b></div><div id="tsay" role="status"></div><div class="mt" id="tl"><span>Te escucho</span><i class="bar" id="tlev"><b></b></i></div><div id="thint">Acerca el aparato al NUX. Si hay ruido, toca arriba la cuerda que vas a afinar.</div></section>
 <main>
   <div>
     <h2>Mis presets</h2>
@@ -331,8 +331,8 @@ let turn=0;
 /* Sonido neutro para tomar muestras: todo apagado, ampli limpio y plano, y la salida USB en Dry Out (guitarra sin procesar). No graba nada en el NUX */
 const NEUTRO=(()=>{const d=Array(36).fill(0);d[8]=d[16]=127;[0,30,60,50,50,50,0].forEach((v,i)=>d[9+i]=v);d[17]=5;d[18]=50;return d})();
 const USB=46,DRY=2;let neu=false,waitU=null;
-async function neuOn(){if(!ready||neu)return;turn++;let m=1;try{m=await ask(r=>waitU=r,()=>sysex(5,[67,0,0,0,0]),1)}catch{}if(!(m>=0&&m<=2))m=1;
-  if(m!==DRY)store('nux.usb',m);neu=true;neuUi();await cc(USB,DRY);await sendAll(NEUTRO)}
+async function neuOn(){if(!ready||neu)return;const t=++turn;neu=true;neuUi();let m=1;try{m=await ask(r=>waitU=r,()=>sysex(5,[67,0,0,0,0]),1)}catch{}if(!(m>=0&&m<=2))m=1;
+  if(t!==turn)return;if(m!==DRY)store('nux.usb',m);await cc(USB,DRY);for(const s of SLOTS){if(t!==turn)return;await sendSlot(NEUTRO,s)}}
 async function neuOff(){if(!neu)return;neu=false;neuUi();turn++;if(!ready)return;await usbBack();await sendAll(cur.d)}
 async function usbBack(){const m=load('nux.usb',null);if(m===null)return;await cc(USB,m===0?0:1);try{localStorage.removeItem('nux.usb')}catch{}}
 const neuUi=()=>{$('gneu').setAttribute('aria-pressed',neu);$('gneu').textContent=neu?'Quitar neutro':'Sonido neutro';$('gneu').disabled=!ready||busy};
@@ -678,22 +678,34 @@ function pitch(x,fs){const hi=Math.min(Math.floor(fs/58),x.length>>2),lo=Math.fl
   for(let t=1;t<=hi;t++){let d=0;for(let i=0;i<W;i++){const e=x[i]-x[i+t];d+=e*e}s+=d;c[t]=s?d*t/s:1}
   let t=-1;for(let k=lo;k<hi;k++)if(c[k]<.16){while(k+1<hi&&c[k+1]<c[k])k++;t=k;break}
   if(t<0){let m=lo;for(let k=lo;k<hi;k++)if(c[k]<c[m])m=k;if(c[m]>.42||m<=lo||m>=hi-1)return null;t=m}
+  /* fondo real del valle entre muestras: en la E aguda el período cae a medio camino y el valle parece menos hondo de lo que es */
+  const deep=k=>{const a=c[k-1],b=c[k],q=c[k+1]??b,n=a-2*b+q;return n>0?Math.max(0,b-(a-q)**2/8/n):b};
   /* si el doble del período calza mucho mejor, la nota real está una octava abajo */
-  if(2*t+2<hi){let m=2*t;for(let k=2*t-2;k<=2*t+2;k++)if(c[k]<c[m])m=k;if(c[m]<c[t]*.45&&c[t]>.04)t=m}
-  const a=c[t-1],b=c[t],q=c[t+1]??b,den=a-2*b+q;return[fs/(t+(den>0?(a-q)/2/den:0)),b]}
+  if(2*t+3<hi){let m=2*t-2;for(let k=m;k<=2*t+2;k++)if(c[k]<c[m])m=k;const u=deep(t);if(u>.07&&deep(m)<u*.35)t=m}
+  const a=c[t-1],b=c[t],q=c[t+1]??b,den=a-2*b+q;return[fs/(t+(den>0?(a-q)/2/den:0)),deep(t)]}
 const cts=(f,m)=>1200*Math.log2(f/440)-(m-69)*100;
-/* escucha seguida: solo acepta una nota de cuerda que se queda quieta; la voz sube y baja */
-function strListen(lock){let H=[],cur=-1,cc=0,age=99;return f=>{age++;
-  /* con una cuerda ya reconocida, tolera señal más débil y corrige saltos de octava */
-  if(f&&cur>=0&&age<30&&(lock()<0||lock()===cur)){for(const k of[1,2,3,4,.5])if(Math.abs(cts(f[0]*k,STR[cur])-cc)<30){f=[f[0]*k,0];break}}
-  if(f&&f[1]>.24)f=null;
-  if(!f){H.push(null);if(H.length>7)H.shift();return null}
-  const L=lock();let s=L,m=1e9;if(s<0)STR.forEach((n,i)=>{const d=Math.abs(cts(f[0],n));if(d<m){m=d;s=i}});m=Math.abs(cts(f[0],STR[s]));
-  if(L>=0)for(const k of[.5,2]){const d=Math.abs(cts(f[0]*k,STR[s]));if(d<m&&d<90){m=d;f=[f[0]*k,f[1]]}}
-  if(m>260){H.push(null);if(H.length>7)H.shift();return null}
-  H.push([s,cts(f[0],STR[s])]);if(H.length>7)H.shift();
-  const R=H.slice(-6),G=R.filter(q=>q&&q[0]===s).map(q=>q[1]).sort((a,b)=>a-b);if(G.length<5)return null;
-  const c=G[G.length>>1],near=G.filter(v=>Math.abs(v-c)<9);if(near.length<5)return null;cur=s;age=0;cc=near.reduce((a,b)=>a+b,0)/near.length;return[s,cc]}}
+/* engancha una cuerda en unas pocas lecturas parecidas y claras; desde ahí la sigue al instante, también mientras se gira la clavija */
+function strListen(lock){let A=[],cur=-1,cc=0,miss=0,T=[];
+  return f=>{const L=lock();if(L>=0&&cur>=0&&cur!==L)cur=-1;
+    if(cur>=0){let c=null;if(f&&f[1]<.2)for(const k of[1,2,3,4,.5]){const v=cts(f[0]*k,STR[cur]);if(Math.abs(v-cc)<(k===1?(f[1]<.2?70:30):25)&&Math.abs(v)<300){c=v;break}}
+      if(c!==null){miss=0;cc+=(c-cc)*(Math.abs(c-cc)>12?.7:.35);T.push(cc);if(T.length>10)T.shift();if(Math.abs(cc-T[0])<55)return[cur,cc];/* se mueve más rápido que una clavija: es voz */cur=-1;A=[];return null}
+      if(++miss<5)return null;cur=-1;A=[]}
+    if(!f||f[1]>.12){A.push(null);if(A.length>7)A.shift();return null}
+    let s=L,m=1e9;if(s<0)STR.forEach((n,i)=>{const d=Math.abs(cts(f[0],n));if(d<m){m=d;s=i}});let v=cts(f[0],STR[s]);
+    if(L>=0)for(const k of[.5,2]){const w=cts(f[0]*k,STR[s]);if(Math.abs(w)<Math.abs(v)&&Math.abs(w)<90)v=w}
+    if(Math.abs(v)>260){A.push(null);if(A.length>7)A.shift();return null}
+    A.push([s,v]);if(A.length>7)A.shift();const G=A.filter(q=>q&&q[0]===s&&Math.abs(q[1]-v)<8);
+    if(G.length<6)return null;cur=s;miss=0;cc=v;T=[v];return[s,cc]}}
+/* filtro de segundo orden que corre muestra a muestra: k = 'n' quita una frecuencia, 'h' quita lo grave, 'l' lo agudo */
+function flt(k,f,q,fs){const w=PI2*f/fs,c=Math.cos(w),al=S(w)/2/q,n=1+al,b=k==='n'?[1,-2*c,1]:k==='h'?[(1+c)/2,-1-c,(1+c)/2]:[(1-c)/2,1-c,(1-c)/2];let a1=0,a2=0;
+  return x=>{const y=b[0]/n*x+a1;a1=b[1]/n*x+2*c/n*y+a2;a2=b[2]/n*x-(1-al)/n*y;return y}}
+/* oído del afinador: limpia el zumbido eléctrico y escucha tres versiones, completa, sin graves y solo agudos; se queda con la más clara */
+function tunEar(rate,lock){const D=Math.max(1,Math.round(rate/16000)),fs=rate/D,N=Math.round(fs*.12),hear=strListen(lock);
+  const pre=[flt('l',1100,.54,rate),flt('l',1100,1.31,rate)],hum=[60,120,180].map((f,i)=>flt('n',f,[9,22,30][i],fs)),V=[[flt('h',62,.7,fs)],[flt('h',165,.54,fs),flt('h',165,1.31,fs)],[flt('h',285,.54,fs),flt('h',285,1.31,fs)]].map(f=>({f,b:new Float64Array(N)}));let ph=0;
+  return C=>{const o=V.map(()=>[]);let e=0,n=0;
+    for(let i=0;i<C.length;i++){let v=C[i];for(const f of pre)v=f(v);if(++ph<D)continue;ph=0;for(const f of hum)v=f(v);V.forEach((q,j)=>{let u=v;for(const f of q.f)u=f(u);o[j].push(u);if(!j){e+=u*u;n++}})}
+    let best=null;for(const[j,q]of V.entries()){q.b.copyWithin(0,n);q.b.set(o[j],N-n);const r=pitch(q.b,fs);if(r&&(j===0||r[0]>[0,150,270][j])&&(!best||r[1]<best[1]-.03))best=r}
+    return{r:hear(best),l:10*Math.log10(e/(n||1)+1e-12)}}}
 $('manb').onclick=()=>{const o=$('man').hidden;$('man').hidden=!o;$('manb').setAttribute('aria-expanded',o);$('manb').textContent=o?'Cerrar manual':'Manual'};
 let tun=null,tlock=-1;
 function tunOff(){if(!tun)return;const t=tun;tun=null;t.stop();$('tun').hidden=true;$('tunb').setAttribute('aria-pressed',false)}
@@ -708,13 +720,13 @@ $('tunb').onclick=async()=>{if(tun)return tunOff();if(!MIC())return say('Este na
   if(rec)rec.stop();$('tunb').disabled=true;$('tun').hidden=false;$('tun').className='';$('tnote').textContent='–';$('tsay').textContent='Abriendo el audio…';$('tunb').setAttribute('aria-pressed',true);
   let st,ac;try{[st]=await openIn()}catch(e){$('tunb').disabled=false;$('tun').hidden=true;$('tunb').setAttribute('aria-pressed',false);return say(micErr(e),true)}
   ac=new(window.AudioContext||window.webkitAudioContext)();try{await ac.resume()}catch{}
-  const mine=ready&&!neu;if(mine)try{await neuOn()}catch{}
-  const src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(2048,2,2),D=Math.max(1,Math.round(ac.sampleRate/16000)),fs=ac.sampleRate/D,N=Math.round(fs*.17),buf=new Float64Array(N);let z1=0,z2=0,z3=0,z0=0,last=0,ph=0;const hear=strListen(()=>tlock);const g=1-Math.exp(-PI2*900/ac.sampleRate),gh=1-Math.exp(-PI2*45/ac.sampleRate);
+  const mine=ready&&!neu;
+  const src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(1024,2,2),ear=tunEar(ac.sampleRate,()=>tlock);let lv=0,last=0;
   tun={stop(){pr.onaudioprocess=null;try{src.disconnect();pr.disconnect()}catch{}st.getTracks().forEach(t=>t.stop());ac.close().catch(()=>{});if(mine)neuOff().catch(()=>{})}};
-  $('tunb').disabled=false;lockUi();
-  pr.onaudioprocess=e=>{const b=e.inputBuffer,L=b.getChannelData(0),R=b.getChannelData(b.numberOfChannels>1?1:0);let pl=0,pr2=0;for(let i=0;i<L.length;i+=4){pl+=L[i]*L[i];pr2+=R[i]*R[i]}const C=pr2>pl?R:L,out=[];
-    for(let i=0;i<C.length;i++){z0+=gh*(C[i]-z0);z1+=g*(C[i]-z0-z1);z2+=g*(z1-z2);z3+=g*(z2-z3);if(++ph>=D){ph=0;out.push(z3)}}
-    buf.copyWithin(0,out.length);buf.set(out,N-out.length);const r=hear(pitch(buf,fs)),now=performance.now();
+  $('tunb').disabled=false;lockUi();if(mine)neuOn().catch(()=>{});
+  pr.onaudioprocess=e=>{const b=e.inputBuffer,L=b.getChannelData(0),R=b.getChannelData(b.numberOfChannels>1?1:0);let pl=0,pr2=0;for(let i=0;i<L.length;i+=4){pl+=L[i]*L[i];pr2+=R[i]*R[i]}const C=pr2>pl?R:L;
+    const{r,l}=ear(C),now=performance.now();lv=Math.max((l+75)/6,lv*.86);$('tlev').style.setProperty('--n',Math.max(0,Math.min(10,lv)));
+    
     if(r){last=now;tunShow(...r)}else if(last&&now-last>2500)$('tun').classList.add('old')};
   src.connect(pr);pr.connect(ac.destination)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){tunOff();if(calib)calib.stop()}});
