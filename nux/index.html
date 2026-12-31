@@ -500,7 +500,7 @@ function sumar(d){
   if(d[29]){const l=10*Math.log10(1+(d[32]/100)**2*.9);L+=l;steps.push(['Reverb',l])}
   const u=u1+u2;return{L,steps,dis:10*(1-1/(1+u*.42)),y,k:dB(ir-base)}}
 /* meta fija de volumen, la misma para todos los presets */
-const GOAL=6,SOLO=7;
+const GOAL=5,SOLO=5.5;
 function mixPaint(){
   const d=cur.d,r=sumar(d),N=130,dt=.02,B=FS*dt,env=[],inp=[];
   for(let i=0;i<N;i++){let m=0,q=0;for(let j=i*B;j<(i+1)*B&&j<r.y.length;j++){m=Math.max(m,Math.abs(r.y[j]));q=Math.max(q,Math.abs(TEST[j]))}env.push(m*r.k);inp.push(q)}
@@ -514,16 +514,16 @@ function mixPaint(){
   const v=pts(r.L),m=GOAL,df=v-m;
   $('mvol').style.setProperty('--n',cap(v));$('mvol').style.setProperty('--m',cap(m));$('mvol').classList.toggle('hot',df>1);$('mvoln').value=one(cap(v));
   $('mdis').style.setProperty('--n',cap(r.dis));$('mdisn').value=one(cap(r.dis));
-  const far=t=>Math.abs(v-t)<.35;
+  const far=t=>Math.abs(v-t)<.25;
   $('mixsay').textContent=far(m)?'En la meta ('+m+')':far(SOLO)?'En nivel de solo ('+SOLO+')':df<0&&d[11]>=100?'Master al tope. Faltan '+one(m-cap(v))+(d[18]>=100?': sube un poco el Gain':': sube el Level del IR'):(df>0?'Baja ':'Sube ')+one(Math.abs(cap(v)-m))+' para llegar a la meta ('+m+')';
   $('mixsum').textContent=r.steps.filter(([,l],i)=>!i||Math.abs(l)>=.15).map(([n,l],i)=>i?n+' '+(l/3<-.05?'−':'+')+one(Math.abs(l/3)):n+' '+one(pts(l))).join(' · ')}
 /* normalizar: mueve el Master; si no alcanza, pide permiso para subir el Level del IR. Lo demás es color y no se toca */
 function fit(d,k,lo,t){let hi=100;const at=v=>{d[k]=v;return pts(sumar(d).L)},lo0=lo;while(lo<hi){const m=(lo+hi)>>1;at(m)>=t?hi=m:lo=m+1}
   if(lo>lo0&&Math.abs(at(lo-1)-t)<Math.abs(at(lo)-t))lo--;const v=at(lo);d[k]=lo;return v}
 function level(t){if(busy)return;const d=cur.d.slice(),v=fit(d,11,1,t),ir=d[18],db=x=>(x*.12-6).toFixed(1)+' dB';cur.d[11]=d[11];draw();knob(11);
-  if(v>=t-.35||ir>=100)return;
+  if(v>=t-.2||ir>=100)return;
   const w=fit(d,18,ir,t);
-  if(!confirm('El Master ya está al tope y el volumen llega a '+one(cap(v))+' de '+t+'.\n\n¿Subo también el Level del IR de '+db(ir)+' a '+db(d[18])+'? No cambia el color.'+(w<t-.35?'\n\nCon eso llega a '+one(cap(w))+'. Para llegar a '+t+' falta un poco de Gain, y ese lo subes tú.':'')))return;
+  if(!confirm('El Master ya está al tope y el volumen llega a '+one(cap(v))+' de '+t+'.\n\n¿Subo también el Level del IR de '+db(ir)+' a '+db(d[18])+'? No cambia el color.'+(w<t-.2?'\n\nCon eso llega a '+one(cap(w))+'. Para llegar a '+t+' falta un poco de Gain, y ese lo subes tú.':'')))return;
   cur.d[18]=d[18];draw();knob(18)}
 $('nstd').onclick=()=>level(GOAL);$('nsolo').onclick=()=>level(SOLO);
 let mixT=0;const mixSoon=()=>{if(!mixT)mixT=requestAnimationFrame(()=>{mixT=0;mixPaint()})};
