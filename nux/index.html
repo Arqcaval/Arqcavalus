@@ -463,10 +463,14 @@ const TEST=(()=>{const y=new Float64Array(FS*1.6);let z=1;
   [82.4,123.5,164.8,207.7,246.9,329.6].forEach((f,i)=>pl(i*.008,f,.8,.28));[220,293.7,329.6,440,392].forEach((f,i)=>pl(.8+i*.16,f,.5,.42));
   const o=bq('lp',5200,0,bq('hp',75,0,y)),m=o.reduce((q,v)=>Math.max(q,Math.abs(v)),0);return gainBy(o,.35/m)})();
 const satu=(x,g,as=0)=>{const o=Math.tanh(as);return x.map(v=>Math.tanh(v*g+as)-o)};
+/* aun saturado, más ganancia sigue sonando más fuerte: ajustado a lo que se oye en el NUX */
+const follow=(u,k)=>(1+u*2)**k;
 /* [ganancia mínima en dB, rango en dB] y perillas de referencia de cada ampli */
 const AMPDB=[[-6,24],[-2,30],[-6,28],[2,34],[12,40],[8,38],[22,42],[24,42],[24,42],[0,26],[4,24],[0,24],[-10,16]],
  AMPREF=[[65,70,50,65,55],[65,80,50,70,60],[60,85,60,70,55],[50,80,60,50,60],[44,81,35,71,52],[44,81,35,71,52],[70,77,55,65,60]];
-function efxSim(x,d){const t=d[4],a=d[5],b=d[6],c=d[7],mix=(y,q,k)=>y.map((v,i)=>v*q+x[i]*k),out=(y,f,l)=>gainBy(bq('lp1',Math.min(7000,f),0,y),tap(l)*4),dr=(hp,g,q,k,f,l)=>{const s=bq('hp1',hp,0,x);return[out(mix(satu(s,dB(g)),q,k),f,l),rms(s)*dB(g)]};
+/* la copia modulada se suma a la señal */
+const wide=v=>Math.sqrt(1+.6*(v/100)**2);
+function efxSim(x,d){const t=d[4],a=d[5],b=d[6],c=d[7],mix=(y,q,k)=>y.map((v,i)=>v*q+x[i]*k),out=(y,f,l)=>gainBy(bq('lp1',Math.min(7000,f),0,y),tap(l)*4),dr=(hp,g,q,k,f,l)=>{const s=bq('hp1',hp,0,x);const u=rms(s)*dB(g);return[out(mix(satu(s,dB(g)),q*follow(u,.4),k),f,l),u]};
   switch(t){case 0:return[gainBy(bq('p',700+c*8,4+b*.1,x,2),.8),0];
     case 2:return[x.map((v,i)=>v*(1-b/100*.96*(.5+.5*S(PI2*(1+a*.08)*i/FS)))),0];
     case 4:return dr(120,4+b*.32,.4,.3,1200+c*45,a);case 5:return dr(500,8+c*.32,.3,.6,1200+b*40,a);
@@ -474,23 +478,25 @@ function efxSim(x,d){const t=d[4],a=d[5],b=d[6],c=d[7],mix=(y,q,k)=>y.map((v,i)=
     case 7:return[bq('h',2600,(c-50)*.24,bq('p',650,(b-50)*.24,bq('l',110,(a-50)*.24,x))),0];
     case 8:return dr(90,18+c*.36,.42,0,1200+b*42,a);case 9:return dr(130,8+c*.36,.4,.15,1700+b*48,a);case 10:return dr(110,10+a*.36,.4,.1,1600+b*46,c);
     case 11:return dr(150,4+c*.36,.38,.3,1800+b*50,a);case 12:return dr(90,14+c*.36,.42,0,1500+b*45,a);
-    case 13:return[gainBy(satu(x,dB(b*.25)),.5*tap(a)*4),0]}return[x,0]}
+    case 13:return[gainBy(satu(x,dB(b*.25)),.5*tap(a)*4),0];
+    case 1:return[gainBy(x,wide(b)),0];case 3:return[gainBy(x,wide(a)),0]}return[x,0]}
 function ampSim(x,d){const t=d[9],[lo,r]=AMPDB[t]||AMPDB[0],star=t===10,g=star?45:d[10],b=d[12],m=d[13],k=d[15],gg=dB(lo+r*g/100),s=bq('hp1',80,0,x);let y=satu(s,gg,.15);
   if(t>3&&t<9)y=satu(bq('hp1',120,0,y),2.2);
   y=bq('l',110,(b-50)*.2,y);y=bq('p',t===9||t===10||t===11?300+k*12:650,(m-50)*.2-3-(star&&d[10]>100?3:0),y);y=bq('h',2600,(d[14]-50)*.2,y);
   if(t===3)y=bq('h',3000,(50-k)*.1,y);else if(t>3&&t<9)y=bq('h',3500,(k-50)*.1,y);else if((t===0||t===2)&&k>63)y=bq('h',2500,2,y);
-  return[gainBy(bq('lp',4800,0,bq('hp1',85,0,y)),tap(d[11])),rms(s)*gg]}
+  const u=rms(s)*gg;return[gainBy(bq('lp',4800,0,bq('hp1',85,0,y)),tap(d[11])*follow(u,.36)),u]}
 const loud=y=>20*Math.log10(rms(bq('hp',38,0,bq('h',1700,4,y)))+1e-9);
 const REFS={},ampBase=t=>REFS[t]??=(()=>{const d=Array(36).fill(0),q=AMPREF[t]||[50,75,55,55,55];d[9]=t;q.forEach((v,i)=>d[10+i]=v);d[15]=t===0||t===2?0:50;if(t===10)d[10]=64;return loud(ampSim(TEST,d)[0])})();
 const secs=v=>{const X=[0,25,50,75,100],Y=[.08,.161,.503,.74,1.197],i=Math.min(3,Math.floor(v/25));return Y[i]+(Y[i+1]-Y[i])*(v-X[i])/25};
-/* 1 punto = 2.5 dB; 5 es el nivel al que se emparejaron los presets de fábrica */
-const pts=l=>5+(l+3)/2.5,cap=v=>Math.max(0,Math.min(10,v)),one=v=>(Math.round(v*10)/10).toFixed(1);
+/* 1 punto = 3 dB; 5 es el ampli con sus perillas de referencia */
+const pts=l=>5+l/3,cap=v=>Math.max(0,Math.min(10,v)),one=v=>(Math.round(v*10)/10).toFixed(1);
 function sumar(d){
   const base=ampBase(d[9]),[e,u1]=d[3]?efxSim(TEST,d):[TEST,0],[y0]=d[3]?ampSim(TEST,d):[null],[y1,u2]=ampSim(e,d),steps=[],L0=loud(y0||y1)-base,L1=loud(y1)-base;
   steps.push(['Amp',L0]);if(d[3])steps.push(['EFX',L1-L0]);let y=y1,L=L1;const ir=d[18]*.12-6;L+=ir;steps.push(['IR',ir]);
   if(d[19]&&(d[20]===5||d[20]===4)){const r=d[21]/100,q=d[22]/100*(d[20]===5?.96:.4),z=y.map((v,i)=>v*(1-q*(.5+.5*S(PI2*(1+r*8)*i/FS)))),l=loud(z)-loud(y);y=z;L+=l;steps.push(['Mod',l])}
-  let wet=0;if(d[24]){const f=d[27]/100*.8,w=(d[28]/100)**2/(1-f*f)*.75,l=10*Math.log10(1+w);L+=l;steps.push(['Delay',l])}
-  if(d[29]){const l=10*Math.log10(1+(d[32]/100*.7)**2*.85);L+=l;steps.push(['Reverb',l])}
+  if(d[19]&&d[20]<4){const l=20*Math.log10(wide(d[d[20]===3?23:21]));L+=l;steps.push(['Mod',l])}
+  if(d[24]){const f=d[27]/100*.8,w=(d[28]/100)**2/(1-f*f)*1.1,l=10*Math.log10(1+w);L+=l;steps.push(['Delay',l])}
+  if(d[29]){const l=10*Math.log10(1+(d[32]/100)**2*.9);L+=l;steps.push(['Reverb',l])}
   const u=u1+u2;return{L,steps,dis:10*(1-1/(1+u*.42)),y,k:dB(ir-base)}}
 const volOf=(()=>{const c=new Map();return d=>{const k=d.slice(0,33).join();if(!c.has(k)){if(c.size>400)c.clear();c.set(k,pts(sumar(d).L))}return c.get(k)}})();
 function mixPaint(){
@@ -500,14 +506,14 @@ function mixPaint(){
   const wet=Array(N).fill(0);
   if(d[24]){const n=Math.max(1,Math.round(secs(Math.min(100,d[26]))/dt)),f=d[27]/100*.8;for(let q=1,a=d[28]/100;q<12&&a>.02;q++,a*=f)for(let i=q*n;i<N;i++)wet[i]=Math.max(wet[i],env[i-q*n]*a)}
   if(d[29]){const T=.4+d[31]/100*2.6,k=10**(-3*dt/T);let z=0;for(let i=0;i<N;i++){z=Math.max(z*k,(env[i]+wet[i])*d[32]/100*.8);wet[i]=Math.max(wet[i],z)}}
-  const Y=v=>28.5*Math.min(1,(v/7)**.6);let a='',b='';for(let i=0;i<N;i++){const x=i*2+1,p=Y(env[i])*(.86+.14*rnd(i+5)),q=Y(wet[i]);if(q>.4)b+='M'+x+' '+(30-q).toFixed(1)+'V'+(30+q).toFixed(1);if(p>.4)a+='M'+x+' '+(30-p).toFixed(1)+'V'+(30+p).toFixed(1)}
+  const Y=v=>28.5*Math.min(1,(v/14)**.55);let a='',b='';for(let i=0;i<N;i++){const x=i*2+1,p=Y(env[i])*(.86+.14*rnd(i+5)),q=Y(wet[i]);if(q>.4)b+='M'+x+' '+(30-q).toFixed(1)+'V'+(30+q).toFixed(1);if(p>.4)a+='M'+x+' '+(30-p).toFixed(1)+'V'+(30+p).toFixed(1)}
   const hue='hsl('+Math.round(42-r.dis*3.8)+' 88% 62%)';$('mdis').style.setProperty('--c',hue);
   $('mixpic').replaceChildren(svg('path',{d:b||'M0 0',stroke:'#7fb8d6',opacity:.5,'stroke-width':2}),svg('path',{d:a||'M0 0',stroke:hue,'stroke-width':2}));
   const v=pts(r.L),own=lib.filter((s,i)=>i!==sel.lib&&s.name!==cur.name).map(s=>volOf(s.d)).sort((x,y)=>x-y),m=own.length?own[own.length>>1]:5,df=v-m;
   $('mvol').style.setProperty('--n',cap(v));$('mvol').style.setProperty('--m',cap(m));$('mvol').classList.toggle('hot',df>1);$('mvoln').value=one(cap(v));
   $('mdis').style.setProperty('--n',cap(r.dis));$('mdisn').value=one(cap(r.dis));
   $('mixsay').textContent=Math.abs(df)<.4?'Parejo con tu banco ('+one(cap(m))+')':one(Math.abs(df))+(df>0?' más fuerte':' más bajo')+' que tu banco ('+one(cap(m))+')';
-  $('mixsum').textContent=r.steps.filter(([,l],i)=>!i||Math.abs(l)>=.125).map(([n,l],i)=>i?n+' '+(l/2.5<-.05?'−':'+')+one(Math.abs(l/2.5)):n+' '+one(pts(l))).join(' · ')}
+  $('mixsum').textContent=r.steps.filter(([,l],i)=>!i||Math.abs(l)>=.15).map(([n,l],i)=>i?n+' '+(l/3<-.05?'−':'+')+one(Math.abs(l/3)):n+' '+one(pts(l))).join(' · ')}
 let mixT=0;const mixSoon=()=>{if(!mixT)mixT=requestAnimationFrame(()=>{mixT=0;mixPaint()})};
 function drawBlock(s){
   mixSoon();
