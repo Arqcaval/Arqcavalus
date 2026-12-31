@@ -498,7 +498,8 @@ function sumar(d){
   if(d[24]){const f=d[27]/100*.8,w=(d[28]/100)**2/(1-f*f)*1.1,l=10*Math.log10(1+w);L+=l;steps.push(['Delay',l])}
   if(d[29]){const l=10*Math.log10(1+(d[32]/100)**2*.9);L+=l;steps.push(['Reverb',l])}
   const u=u1+u2;return{L,steps,dis:10*(1-1/(1+u*.42)),y,k:dB(ir-base)}}
-const volOf=(()=>{const c=new Map();return d=>{const k=d.slice(0,33).join();if(!c.has(k)){if(c.size>400)c.clear();c.set(k,pts(sumar(d).L))}return c.get(k)}})();
+/* meta fija de volumen, la misma para todos los presets */
+const GOAL=5;
 function mixPaint(){
   const d=cur.d,r=sumar(d),N=130,dt=.02,B=FS*dt,env=[],inp=[];
   for(let i=0;i<N;i++){let m=0,q=0;for(let j=i*B;j<(i+1)*B&&j<r.y.length;j++){m=Math.max(m,Math.abs(r.y[j]));q=Math.max(q,Math.abs(TEST[j]))}env.push(m*r.k);inp.push(q)}
@@ -509,10 +510,10 @@ function mixPaint(){
   const Y=v=>28.5*Math.min(1,(v/14)**.55);let a='',b='';for(let i=0;i<N;i++){const x=i*2+1,p=Y(env[i])*(.86+.14*rnd(i+5)),q=Y(wet[i]);if(q>.4)b+='M'+x+' '+(30-q).toFixed(1)+'V'+(30+q).toFixed(1);if(p>.4)a+='M'+x+' '+(30-p).toFixed(1)+'V'+(30+p).toFixed(1)}
   const hue='hsl('+Math.round(42-r.dis*3.8)+' 88% 62%)';$('mdis').style.setProperty('--c',hue);
   $('mixpic').replaceChildren(svg('path',{d:b||'M0 0',stroke:'#7fb8d6',opacity:.5,'stroke-width':2}),svg('path',{d:a||'M0 0',stroke:hue,'stroke-width':2}));
-  const v=pts(r.L),own=lib.filter((s,i)=>i!==sel.lib&&s.name!==cur.name).map(s=>volOf(s.d)).sort((x,y)=>x-y),m=own.length?own[own.length>>1]:5,df=v-m;
+  const v=pts(r.L),m=GOAL,df=v-m;
   $('mvol').style.setProperty('--n',cap(v));$('mvol').style.setProperty('--m',cap(m));$('mvol').classList.toggle('hot',df>1);$('mvoln').value=one(cap(v));
   $('mdis').style.setProperty('--n',cap(r.dis));$('mdisn').value=one(cap(r.dis));
-  $('mixsay').textContent=Math.abs(df)<.4?'Parejo con tu banco ('+one(cap(m))+')':one(Math.abs(df))+(df>0?' más fuerte':' más bajo')+' que tu banco ('+one(cap(m))+')';
+  $('mixsay').textContent=Math.abs(df)<.35?'En la meta ('+GOAL+')':(df>0?'Baja ':'Sube ')+one(Math.abs(cap(v)-m))+' para llegar a la meta ('+GOAL+')';
   $('mixsum').textContent=r.steps.filter(([,l],i)=>!i||Math.abs(l)>=.15).map(([n,l],i)=>i?n+' '+(l/3<-.05?'−':'+')+one(Math.abs(l/3)):n+' '+one(pts(l))).join(' · ')}
 let mixT=0;const mixSoon=()=>{if(!mixT)mixT=requestAnimationFrame(()=>{mixT=0;mixPaint()})};
 function drawBlock(s){
