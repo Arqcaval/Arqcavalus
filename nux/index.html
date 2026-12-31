@@ -542,18 +542,34 @@ function level(t){if(busy)return;const d=cur.d.slice(),v=fit(d,11,1,t),ir=d[18],
   const w=fit(d,18,ir,t);
   if(!confirm('El Master ya está al tope y el volumen llega a '+one(cap(v))+' de '+t+'.\n\n¿Subo también el Level del IR de '+db(ir)+' a '+db(d[18])+'? No cambia el color.'+(w<t-.2?'\n\nCon eso llega a '+one(cap(w))+'. Para llegar a '+t+' falta un poco de Gain, y ese lo subes tú.':'')))return;
   cur.d[18]=d[18];draw();knob(18)}
-/* empareja todo el banco; guarda cómo estaba para poder deshacer */
-$('alls').onclick=()=>{if(busy)return;const t=goals.v[1],un=[],out=[];let ir=0,short=0;
-  for(const s of lib){const d=s.d.slice();let v=fit(d,11,1,t);if(v<t-.2&&d[18]<100){v=fit(d,18,d[18],t);if(d[18]!==s.d[18])ir++}if(v<t-.2)short++;out.push(d);if(d[11]!==s.d[11]||d[18]!==s.d[18])un.push([s.name,s.d[11],s.d[18],d[11],d[18]])}
-  if(!un.length)return say('Todos tus presets ya están en Medium ('+t+').');
-  if(!confirm('Voy a poner en Medium ('+t+') '+(un.length>1?'los '+un.length+' presets':'1 preset')+' de tu banco que no están ahí'+(gcur()?', calculado con "'+gon+'"':'')+'.\n\nCambia el Master'+(ir?' y, en '+ir+', también el Level del IR':'')+'. El color no cambia. También se bajan los solos.'+(short?'\n\n'+short+(short>1?' no van':' no va')+' a llegar sin subir el Gain.':'')+'\n\nLos presets grabados en el NUX no se tocan. ¿Sigo?'))return;
-  lib.forEach((s,i)=>s.d=out[i]);if(lib[sel.lib]){fit(cur.d,11,1,t);if(pts(sumar(cur.d).L)<t-.2)fit(cur.d,18,cur.d[18],t)}
-  store('nux.undo',un);const ok=store('nux.lib',lib);draw();drawUndo();if(lib[sel.lib]){knob(11);knob(18)}
-  say(ok?'Listo: '+un.length+(un.length>1?' presets quedaron':' preset quedó')+' en Medium. Si no te gusta, toca Deshacer Medium.':'No pude guardarlo en este navegador.',!ok)};
-const drawUndo=()=>{const u=load('nux.undo',null);$('allu').hidden=!(Array.isArray(u)&&u.length)};
-$('allu').onclick=()=>{if(busy)return;const u=load('nux.undo',[]);if(!confirm('¿Regreso los volúmenes a como estaban antes de Todos a Medium? Los que ya arreglaste a mano se quedan.'))return;
-  let n=0;for(const[name,a,b,x,y]of u){const i=lib.findIndex(s=>s.name===name);if(i<0||lib[i].d[11]!==x||lib[i].d[18]!==y)continue;lib[i].d[11]=a;lib[i].d[18]=b;n++;if(sel.lib===i&&cur.d[11]===x&&cur.d[18]===y){cur.d[11]=a;cur.d[18]=b;knob(11);knob(18)}}
-  store('nux.undo',[]);store('nux.lib',lib);draw();drawUndo();say(n===1?'1 preset volvió a como estaba.':n+' presets volvieron a como estaban.')};
+/* empareja el banco y, si está conectado, los 7 del NUX; guarda cómo estaban para poder deshacer */
+const undoGet=()=>{const u=load('nux.undo',null);return Array.isArray(u)?{bank:u,nux:[]}:u&&Array.isArray(u.bank)&&Array.isArray(u.nux)?u:{bank:[],nux:[]}};
+function toLevel(d0,t){const d=d0.slice();if(Math.abs(pts(sumar(d).L)-t)<.2)return{d,ir:false,short:false,same:true};
+  let v=fit(d,11,1,t);if(v<t-.2&&d[18]<100)v=fit(d,18,d[18],t);return{d,ir:d[18]!==d0[18],short:v<t-.2,same:d[11]===d0[11]&&d[18]===d0[18]}}
+/* graba varios presets y deja el NUX en el canal y el sonido de antes */
+async function burnMany(jobs,word){const bad=[],home=chan,slot=sel.slot,clean=slot!=null&&String(cur.d)===String(nux[slot]);
+  try{for(const[n,[i,d]]of jobs.entries()){say(word+' en el NUX '+(n+1)+' de '+jobs.length+'. No lo apagues.');const nm=names[i]&&slotName(i);if(!await burn(i,d))bad.push(i+1);if(nm){names[i]={name:nm,d:nux[i].slice()};store('nux.names',names)}}}
+  finally{if(chr){try{await cc(49,home);chan=home;await wait(300);if(slot!=null&&clean)openSlot(slot);await sendAll(cur.d)}catch{}}}
+  return bad}
+$('alls').onclick=()=>{if(busy)return;const t=goals.v[1],B=lib.map(s=>toLevel(s.d,t)),N=ready?nux.map(d=>toLevel(d,t)):[],nb=B.filter(x=>!x.same).length,nn=N.filter(x=>!x.same).length,all=[...B,...N],ir=all.filter(x=>x.ir).length,short=all.filter(x=>x.short).length;
+  const off=ready?'':'\n\nEl NUX no está conectado, así que solo cambio tu banco. Para cambiar también los del NUX, conéctalo primero.';
+  if(!nb&&!nn)return say('Todos tus presets ya están en Medium ('+t+')'+(ready?', también los del NUX.':'. Conecta el NUX para revisar los de ahí.'));
+  const what=[nb?nb+' de tu banco':'',nn?nn+' grabado'+(nn>1?'s':'')+' en el NUX':''].filter(Boolean).join(' y ');
+  if(!confirm('Voy a poner en Medium ('+t+'): '+what+(gcur()?', calculado con "'+gon+'"':'')+'.\n\nCambia el Master'+(ir?' y, en '+ir+', también el Level del IR':'')+'. El color no cambia. También se bajan los solos.'+(short?'\n\n'+short+(short>1?' no van':' no va')+' a llegar sin subir el Gain.':'')+(nn?'\n\nLos del NUX quedan grabados en el ampli. Tarda un poco; no lo apagues.':'')+off+'\n\n¿Sigo?'))return;
+  const un={bank:[],nux:[]};lib.forEach((s,i)=>{if(!B[i].same){un.bank.push([s.name,s.d[11],s.d[18],B[i].d[11],B[i].d[18]]);s.d=B[i].d}});N.forEach((x,i)=>{if(!x.same)un.nux.push([i,nux[i].slice(),x.d.slice()])});
+  if(lib[sel.lib])cur.d=toLevel(cur.d,t).d;
+  store('nux.undo',un);const ok=store('nux.lib',lib);draw();drawUndo();
+  const fin=bad=>say(!ok?'No pude guardar el banco en este navegador.':bad.length?'Listo, pero revisa en el NUX los presets: '+bad.join(', '):'Listo, en Medium: '+what+'. Si no te gusta, toca Deshacer Medium.',!ok||!!bad.length);
+  if(!nn){if(lib[sel.lib]){knob(11);knob(18)}return fin([])}
+  guard(async()=>{let bad;try{bad=await burnMany(un.nux.map(([i,,d])=>[i,d]),'Grabando')}catch{throw Error('Se cortó a la mitad. Conecta el NUX y toca otra vez Todos a Medium para terminar, o Deshacer Medium para regresar.')}fin(bad)})};
+const drawUndo=()=>{const u=undoGet();$('allu').hidden=!(u.bank.length||u.nux.length)};
+$('allu').onclick=()=>{if(busy)return;const u=undoGet(),J=ready?u.nux.filter(([i,,d])=>same(d,nux[i])):[];
+  if(!u.bank.length&&u.nux.length&&!ready)return say('Conecta el NUX para regresar los presets que están grabados ahí.',true);
+  if(!confirm('¿Regreso los volúmenes a como estaban antes de Todos a Medium? Los que ya arreglaste a mano se quedan.'+(J.length?'\n\nTambién regreso '+J.length+' en el NUX.':u.nux.length&&!ready?'\n\nEl NUX no está conectado: primero regreso tu banco. Los del NUX, cuando lo conectes.':'')))return;
+  let n=0;for(const[name,a,b,x,y]of u.bank){const i=lib.findIndex(s=>s.name===name);if(i<0||lib[i].d[11]!==x||lib[i].d[18]!==y)continue;lib[i].d[11]=a;lib[i].d[18]=b;n++;if(sel.lib===i&&cur.d[11]===x&&cur.d[18]===y){cur.d[11]=a;cur.d[18]=b;knob(11);knob(18)}}
+  store('nux.undo',{bank:[],nux:ready?[]:u.nux});store('nux.lib',lib);draw();drawUndo();const m='Volvieron a como estaban: '+n+' de tu banco';
+  if(!J.length)return say(m+'.');
+  guard(async()=>{let bad;try{bad=await burnMany(J.map(([i,d])=>[i,d]),'Regresando')}catch(e){store('nux.undo',{bank:[],nux:u.nux});drawUndo();throw e}say(bad.length?m+'. Revisa en el NUX: '+bad.join(', '):m+' y '+J.length+' del NUX.',!!bad.length)})};
 drawUndo();
 function drawGoals(){
   $('mvol').querySelectorAll('u').forEach(u=>u.remove());goals.v.forEach((g,i)=>{const u=el('u',{className:i===1?'mid':''});u.style.setProperty('--m',g);$('mvol').append(u)});
