@@ -58,9 +58,9 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 .knobs{display:flex;flex-wrap:wrap;gap:12px 8px}
 /* ampli y caja */
 #gtr{margin:0 0 14px;padding:4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}#gtr summary{cursor:pointer;padding:9px 0;font-weight:600}#gnow{font-weight:400}#gtr[open]{padding-bottom:14px}
-.grow{display:flex;gap:8px;margin-bottom:10px}.grow select{flex:1;min-width:0;min-height:44px;font-size:16px}#gspec,#gwave{display:block;width:100%;height:84px;border-radius:8px;background:#0005}#gwave{height:64px}#gspec path,#gwave path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.grow{display:flex;gap:8px;margin-bottom:10px}.grow[hidden]{display:none}.grow select{flex:1;min-width:0;min-height:44px;font-size:16px}#gspec,#gwave{display:block;width:100%;height:84px;border-radius:8px;background:#0005}#gwave{height:64px}#gspec path,#gwave path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .gax{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:3px}.gkey{display:flex;gap:16px;font-size:13px;margin:4px 0 8px}.gkey i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.k1{background:#7fb8d6}.k2{background:var(--on)}
-#gsay{margin-top:9px;font-size:14px;color:var(--dim)}#gsay.bad{color:var(--warn)}#gnew{margin-top:10px}#gname{width:100%;margin-top:8px;background:#0004;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;color:var(--ink)}
+#gneu[aria-pressed=true]{border-color:var(--on);color:var(--on)}#gsug{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}#gsug:empty{display:none}#gsug button{min-height:38px;padding:6px 12px;font-size:14px;border-radius:19px}#gsug button[aria-pressed=true]{border-color:var(--on)}#gsay{margin-top:9px;font-size:14px;color:var(--dim)}#gsay.bad{color:var(--warn)}#gnew{margin-top:10px}#gname{width:100%;margin-top:8px;background:#0004;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;color:var(--ink)}
 #mix{position:sticky;top:0;z-index:5;margin:0 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 18px #0007;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 16px;align-items:center}
 #mixpic{grid-row:1/3;width:100%;height:64px;border-radius:8px;background:#0005}#mixpic path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
 .mt{display:grid;grid-template-columns:74px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:14px}.mt output{font-weight:700;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
@@ -129,7 +129,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
   </div>
   <div>
     <div class="save">
-      <input id="name" aria-label="Nombre del preset" maxlength="40">
+      <input id="name" aria-label="Nombre del preset" maxlength="40" list="names" autocomplete="off"><datalist id="names"></datalist>
       <button id="keep">Guardar en mi banco</button>
       <select id="slot" aria-label="Preset del NUX"></select>
       <button id="burn" class="main" disabled>Save en el NUX</button>
@@ -141,10 +141,10 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
       <div class="gax"><span>Graves</span><span>Medios</span><span>Agudos</span></div>
       <div class="gkey"><span><i class="k1"></i>Tu guitarra</span><span><i class="k2"></i>Con el preset</span></div>
       <div class="grow" id="gdevs" hidden><select id="gdev" aria-label="Entrada de audio"></select></div>
-      <div class="tools"><button id="grec">Grabar 20 segundos</button><button id="gup">Subir audio</button></div><input type="file" id="gfile" accept="audio/*,.m4a,.wav,.mp3" hidden>
-      <div id="gsay" role="status">Conecta la guitarra directo a la interfaz, sin efectos. Usa siempre la misma ganancia de entrada.</div>
+      <div class="tools"><button id="grec">Grabar 20 segundos</button><button id="gup">Subir audio</button><button id="gneu" aria-pressed="false">Sonido neutro</button></div><input type="file" id="gfile" accept="audio/*,.m4a,.wav,.mp3" hidden>
+      <div id="gsay" role="status">Conecta el NUX arriba. Al grabar se pone solo en neutro y después regresa tu sonido. Lo más exacto es unirlo también por USB.</div>
       <div id="gnew" hidden><svg id="gwave" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <input id="gname" maxlength="30" placeholder="Strat, pastilla del puente" aria-label="Nombre de la guitarra y pastilla"><div class="tools"><button id="gsave" class="main">Guardar datos</button><button id="gdrop">Descartar</button></div></div>
+        <input id="gname" maxlength="30" placeholder="Strat, pastilla del puente" aria-label="Nombre de la guitarra y pastilla" autocomplete="off" autocorrect="off" spellcheck="false"><div id="gsug"></div><div class="tools"><button id="gsave" class="main">Guardar datos</button><button id="gdrop">Descartar</button></div></div>
     </details>
     <section id="mix" aria-label="Sonido completo"><svg id="mixpic" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="mt"><span>Volumen</span><i class="bar" id="mvol"><b></b></i><output id="mvoln"></output></div>
@@ -271,7 +271,8 @@ function rx(d){
       (parts[i]??=[])[k]=Array.from(d.slice(6,18));
       const a=parts[i]; if(Array.from({length:tot},(_,n)=>a[n]).every(Boolean)){
         const full=a.flat().slice(0,36); parts[i]=[]; const w=waitP[i]; delete waitP[i]; if(w&&full.length===36)w(full)}
-    }else if(d[3]===23&&d.length>6){waitCh&&waitCh(d[6]);waitCh=null}
+    }else if(d[3]===0&&d.length>13&&d[9]===5&&d[10]===67){waitU&&waitU(d[11]);waitU=null}
+    else if(d[3]===23&&d.length>6){waitCh&&waitCh(d[6]);waitCh=null}
     else if(d[3]===0&&d[8]===16&&d.length===12){waitFw&&waitFw(d[9]);waitFw=null}
   }else if(t===0xc0||(t===0xb0&&d[3]===49)){
     const c=t===0xc0?d[3]:d[4];
@@ -295,13 +296,14 @@ async function connect(){
     for(let i=0;i<7;i++){say('Leyendo el NUX: '+(i+1)+' de 7');got.push(await readPreset(i))}
     nux=got; chan=await ask(r=>waitCh=r,()=>sysex(22,[0])); if(!(chan<7))chan=0;
     if(!backup){backup=structuredClone(got);if(!store('nux.backup',backup))say('Aviso: el navegador no deja guardar el respaldo.',true)}
+    await usbBack();
     ready=true;$('conn').textContent='Desconectar';$('slot').value=chan;openSlot(chan);
     say('Conectado. Toca un preset y suena. Nada se graba hasta que des Save.');
   }catch(e){const m=e.message;if(dev&&dev.gatt.connected)dev.gatt.disconnect();lost();say(m,true)}
   $('conn').disabled=false;
 }
 function lost(){if(ready)say('Se cortó la conexión con el NUX.',true);
-  chr=null;ready=false;waitP={};waitFw=waitCh=null;nux=Array(7).fill(null);if(sel.slot!=null)sel={};$('conn').textContent='Conectar';draw()}
+  chr=null;ready=false;neu=false;waitP={};waitFw=waitCh=null;nux=Array(7).fill(null);if(sel.slot!=null)sel={};$('conn').textContent='Conectar';draw()}
 /* Envía un bloque: tipo, perillas y encendido */
 async function sendSlot(d,s){
   if(s.ty!=null)await cc(CC[s.ty],toCC(d,s.ty));
@@ -310,7 +312,15 @@ async function sendSlot(d,s){
 }
 async function sendAll(d){for(const s of SLOTS)await sendSlot(d,s)}
 let turn=0;
-async function play(){if(!ready||busy)return;const t=++turn,d=cur.d.slice();
+/* Sonido neutro para tomar muestras: todo apagado, ampli limpio y plano, y la salida USB en Dry Out (guitarra sin procesar). No graba nada en el NUX */
+const NEUTRO=(()=>{const d=Array(36).fill(0);d[8]=d[16]=127;[0,30,60,50,50,50,0].forEach((v,i)=>d[9+i]=v);d[17]=5;d[18]=50;return d})();
+const USB=46,DRY=2;let neu=false,waitU=null;
+async function neuOn(){if(!ready||neu)return;turn++;let m=1;try{m=await ask(r=>waitU=r,()=>sysex(5,[67,0,0,0,0]),1)}catch{}if(!(m>=0&&m<=2))m=1;
+  if(m!==DRY)store('nux.usb',m);neu=true;neuUi();await cc(USB,DRY);await sendAll(NEUTRO)}
+async function neuOff(){if(!neu)return;neu=false;neuUi();turn++;if(!ready)return;await usbBack();await sendAll(cur.d)}
+async function usbBack(){const m=load('nux.usb',null);if(m===null)return;await cc(USB,m===0?0:1);try{localStorage.removeItem('nux.usb')}catch{}}
+const neuUi=()=>{$('gneu').setAttribute('aria-pressed',neu);$('gneu').textContent=neu?'Quitar neutro':'Sonido neutro';$('gneu').disabled=!ready||busy};
+async function play(){if(!ready||busy)return;if(neu)return neuOff().catch(e=>say(e.message,true));const t=++turn,d=cur.d.slice();
   try{for(const s of SLOTS){if(t!==turn)return;await sendSlot(d,s)}}catch(e){say(e.message,true)}}
 const used=d=>{const a=[];for(const s of SLOTS){if(s.ty!=null)a.push(s.ty);if(s.en!=null)a.push(s.en);fxOf(d,s)[1].forEach(p=>a.push(p.i))}return a};
 const same=(a,b)=>used(a).every(i=>enIdx.has(i)?!a[i]===!b[i]:typeIdx.has(i)?a[i]===b[i]:Math.abs(a[i]-b[i])<=2);
@@ -318,7 +328,7 @@ const same=(a,b)=>used(a).every(i=>enIdx.has(i)?!a[i]===!b[i]:typeIdx.has(i)?a[i
 async function burn(i,d){
   turn++;await cc(49,i);await wait(350);await sendAll(d);await wait(200);await cc(127,0x7e);await wait(500);
   const back=await readPreset(i);nux[i]=back;chan=i;return same(d,back)}
-async function guard(fn){busy=true;draw();try{await fn()}catch(e){say(e.message,true)}busy=false;draw()}
+async function guard(fn){busy=true;draw();try{await neuOff();await fn()}catch(e){say(e.message,true)}busy=false;draw()}
 /* ---------- Pantalla ---------- */
 const el=(t,o={},...k)=>{const e=Object.assign(document.createElement(t),o);e.append(...k);return e};
 const ampName=d=>fxOf(d,SLOTS[2])[0];
@@ -336,15 +346,15 @@ function drawLib(){
     x.setAttribute('aria-label','Borrar '+s.name);return el('div',{className:'row'},b,x)}));
   const on=sel.lib!=null&&!!lib[sel.lib],o=lib.map((s,i)=>el('option',{value:i,textContent:s.name}));
   if(!on)o.unshift(el('option',{value:'',textContent:'Elige un preset ('+lib.length+')',disabled:true}));
-  $('libsel').replaceChildren(...o);$('libsel').value=on?sel.lib:'';$('libsel').disabled=busy;$('libdel').disabled=busy||!on}
+  $('names').replaceChildren(...lib.map(s=>el('option',{value:s.name})));$('libsel').replaceChildren(...o);$('libsel').value=on?sel.lib:'';$('libsel').disabled=busy;$('libdel').disabled=busy||!on}
 $('libsel').onchange=e=>choose(+e.target.value);
 $('libdel').onclick=()=>drop(sel.lib);
 function draw(){
   drawLib();
   $('slots').replaceChildren(...nux.map((d,i)=>{
-    const b=el('button',{className:'sp',disabled:busy||!ready,onclick:async()=>{chan=i;turn++;openSlot(i);try{await cc(49,i)}catch(e){say(e.message,true)}}},el('b',{textContent:i+1}),el('span',{textContent:d?slotName(i)||ampName(d):'—'}));
+    const b=el('button',{className:'sp',disabled:busy||!ready,onclick:async()=>{chan=i;turn++;openSlot(i);try{if(neu){neu=false;neuUi();await usbBack()}await cc(49,i)}catch(e){say(e.message,true)}}},el('b',{textContent:i+1}),el('span',{textContent:d?slotName(i)||ampName(d):'—'}));
     b.setAttribute('aria-label','Preset '+(i+1)+(d?', '+(slotName(i)||ampName(d)):''));b.setAttribute('aria-pressed',sel.slot===i);return b}));
-  $('name').value=cur.name;$('burn').disabled=!ready||busy;$('rest').disabled=!ready||busy||!backup;$('keep').disabled=busy;
+  $('name').value=cur.name;$('burn').disabled=!ready||busy;$('rest').disabled=!ready||busy||!backup;$('keep').disabled=busy;neuUi();
   const [g,pd,am,cb,mo,de,re]=SLOTS.map(drawBlock);
   $('edit').replaceChildren(el('div',{className:'rig'},am,cb),el('div',{className:'floor'},g,pd,mo,de,re));
 }
@@ -616,36 +626,50 @@ $('gsel').onchange=e=>{take=null;gon=e.target.value;store('nux.gtr',gon);setSrc(
 $('gdel').onclick=()=>{if(!gcur()||!confirm('¿Borrar los datos de "'+gon+'"?'))return;gtrs.list=gtrs.list.filter(g=>g.n!==gon);gon='';store('nux.gtr',gon);saveG();setSrc()};
 $('gtr').ontoggle=()=>mixSoon();
 /* pasa el audio a 16 kHz promediando; elige el canal que más suena */
-function taken(chs,rate){let c=chs[0],m=-1;for(const x of chs){let p=0;for(let i=0;i<x.length;i+=7)p+=x[i]*x[i];if(p>m){m=p;c=x}}
+function taken(chs,rate,how=''){let c=chs[0],m=-1;for(const x of chs){let p=0;for(let i=0;i<x.length;i+=7)p+=x[i]*x[i];if(p>m){m=p;c=x}}
   const q=rate/FS,n=Math.floor(c.length/q);if(n<FS*2)return gsay('Muy corto. Toca por lo menos 3 segundos.',true);
   let pk=0,cl=0;for(let i=0;i<c.length;i++){const a=Math.abs(c[i]);if(a>pk)pk=a;if(a>.985)cl++}
   let x=new Float64Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*q),b=Math.max(a+1,Math.floor((i+1)*q));let s=0;for(let j=a;j<b;j++)s+=c[j];x[i]=s/(b-a)}
   x=bq('hp',60,0,x);const l=active(x);if(l<-62)return gsay('Casi no llega sonido. Revisa el cable, la entrada elegida y la ganancia de la interfaz.',true);
-  take={l,b:bands(x),seg:best(x)};take.e=envOf(take.seg);$('gwave').replaceChildren(svg('path',{d:wave(x),stroke:'#7fb8d6','stroke-width':2}));$('gname').value='';
-  gsay(cl>20?'La señal se pasó y se cortó en los picos. Baja un poco la ganancia de la interfaz y graba de nuevo.':'Mueve las perillas y mira el gráfico: ahora usa tu guitarra. Ponle nombre y guarda.',cl>20);setSrc()}
-let rec=null;const MIC=()=>navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
+  take={l,b:bands(x),seg:best(x)};take.e=envOf(take.seg);$('gwave').replaceChildren(svg('path',{d:wave(x),stroke:'#7fb8d6','stroke-width':2}));$('gname').value=gcur()?gon:'';sug(true);
+  gsay(cl>20?'La señal se pasó y se cortó en los picos. Baja un poco la ganancia de la interfaz y graba de nuevo.':how+'Mueve las perillas y mira el gráfico: ahora usa tu guitarra. Ponle nombre y guarda.',cl>20);setSrc()}
+let rec=null,picked=false;const isNux=l=>/nux|mighty/i.test(l||'');$('gdev').onchange=()=>picked=true;
+$('gneu').onclick=async()=>{try{if(neu){await neuOff();gsay('Regresó tu sonido.')}else{await neuOn();gsay('El NUX está en neutro: sin efectos y con el ampli plano. No se graba nada en el ampli.')}}catch(e){gsay(e.message,true)}};
+const MIC=()=>navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
 async function devs(){try{const a=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.label),v=$('gdev').value;$('gdevs').hidden=a.length<2;$('gdev').replaceChildren(...a.map(d=>el('option',{value:d.deviceId,textContent:d.label})));if(a.some(d=>d.deviceId===v))$('gdev').value=v}catch{}}
 $('grec').onclick=async()=>{
   if(rec)return rec.stop();
   if(!MIC())return gsay('Este navegador no deja grabar. Usa Subir audio, o graba en la PC con Chrome.',true);
-  let st;$('grec').disabled=true;const dev=$('gdev').value,A={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};
+  let st;const mine=ready&&!neu;$('grec').disabled=true;const dev=$('gdev').value,A={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};
   try{st=await navigator.mediaDevices.getUserMedia({audio:dev?{...A,deviceId:{exact:dev}}:A})}catch(e){$('grec').disabled=false;return gsay(e.name==='NotFoundError'||e.name==='OverconstrainedError'?'No encuentro la entrada de audio. Conecta la interfaz y prueba otra vez.':'No me diste permiso para usar el audio, o el navegador no lo permite. También puedes usar Subir audio.',true)}
-  const ac=new(window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,2,2),L=[],R=[];let n=0,done=false;const max=20*ac.sampleRate;
-  try{await ac.resume()}catch{}devs();take=null;$('gnew').hidden=true;$('grec').disabled=false;$('grec').textContent='Parar';$('grec').classList.add('main');gsay('Grabando. Toca acordes, cuerdas sueltas y un solo.');
+  await devs();
+  /* si el NUX está por USB y no se eligió otra entrada, se usa el NUX */
+  if(!picked){const o=[...$('gdev').options].find(x=>isNux(x.text));if(o&&!isNux(st.getAudioTracks()[0].label)){try{const s2=await navigator.mediaDevices.getUserMedia({audio:{...A,deviceId:{exact:o.value}}});st.getTracks().forEach(t=>t.stop());st=s2;$('gdev').value=o.value}catch{}}}
+  const direct=isNux(st.getAudioTracks()[0].label);
+  if(mine){gsay('Poniendo el NUX en neutro…');try{await neuOn();await wait(400)}catch(e){st.getTracks().forEach(t=>t.stop());$('grec').disabled=false;neuOff().catch(()=>{});return gsay(e.message,true)}}
+  const clean=neu,ac=new(window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,2,2),L=[],R=[];let n=0,done=false;const max=20*ac.sampleRate;
+  try{await ac.resume()}catch{}take=null;$('gnew').hidden=true;$('grec').disabled=false;$('grec').textContent='Parar';$('grec').classList.add('main');gsay('Grabando'+(clean?direct?' la guitarra pura, por USB':' con el NUX en neutro':'')+'. Toca acordes, cuerdas sueltas y un solo.');
   const join=a=>{const o=new Float32Array(n);let k=0;for(const x of a){o.set(x.subarray(0,Math.min(x.length,n-k)),k);k+=x.length;if(k>=n)break}return o};
   const stop=()=>{if(done)return;done=true;rec=null;clearTimeout(gd);pr.onaudioprocess=null;try{src.disconnect();pr.disconnect()}catch{}st.getTracks().forEach(t=>t.stop());const sr=ac.sampleRate;ac.close().catch(()=>{});$('grec').textContent='Grabar 20 segundos';$('grec').classList.remove('main');
-    n=Math.min(n,max);if(!n){setSrc();return gsay('No llegó sonido. Prueba otra vez.',true)}taken([join(L),join(R)],sr)};
+    if(mine)neuOff().catch(()=>{});
+    n=Math.min(n,max);if(!n){setSrc();return gsay('No llegó sonido. Prueba otra vez.',true)}taken([join(L),join(R)],sr,clean?direct?'Guitarra pura, grabada por USB sin efectos. ':'Grabada con el NUX en neutro. Es aproximada: incluye el parlante y el micrófono. ':direct?'Ojo: el NUX no está conectado por Bluetooth, así que pudo grabarse con efectos. ':'')};
   const gd=setTimeout(stop,24000);rec={stop};
   pr.onaudioprocess=e=>{const b=e.inputBuffer;L.push(new Float32Array(b.getChannelData(0)));R.push(new Float32Array(b.getChannelData(b.numberOfChannels>1?1:0)));n+=b.length;$('grec').textContent='Parar ('+Math.max(0,Math.ceil((max-n)/ac.sampleRate))+')';if(n>=max)stop()};
   src.connect(pr);pr.connect(ac.destination)};
 $('gup').onclick=()=>$('gfile').click();
 $('gfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;gsay('Leyendo el audio…');const ac=new(window.AudioContext||window.webkitAudioContext)();
   try{const b=await ac.decodeAudioData(await f.arrayBuffer()),m=Math.min(b.length,60*b.sampleRate);taken(Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i).subarray(0,m)),b.sampleRate)}catch{gsay('No pude leer ese archivo. Prueba con WAV, MP3 o una nota de voz.',true)}ac.close().catch(()=>{})};
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+/* guitarras guardadas que calzan con lo escrito; un toque completa el nombre */
+function sug(all){const v=$('gname').value,q=plain(v),L=gtrs.list.filter(g=>all||q.split(/\s+/).every(w=>plain(g.n).includes(w)));
+  $('gsug').replaceChildren(...L.map(g=>{const b=el('button',{type:'button',textContent:g.n,onclick:()=>{$('gname').value=g.n;sug(true)}});b.setAttribute('aria-pressed',g.n===v.trim());return b}));
+  $('gsave').textContent=gtrs.list.some(g=>g.n===v.trim())?'Reemplazar datos':'Guardar datos'}
+$('gname').oninput=()=>sug();
 $('gdrop').onclick=()=>{take=null;gsay('Grabación descartada.');setSrc()};
 $('gname').onkeydown=e=>{if(e.key==='Enter')$('gsave').click()};
-$('gsave').onclick=()=>{if(!take)return;const n=$('gname').value.trim();if(!n){$('gname').focus();return gsay('Ponle un nombre, por ejemplo "Strat, pastilla del puente".',true)}
-  const i=gtrs.list.findIndex(g=>g.n===n);if(i>=0&&!confirm('Ya tienes "'+n+'". ¿La reemplazo?'))return;
-  const g={n,l:Math.round(take.l*10)/10,b:take.b.map(v=>Math.round(v*10)/10),e:take.e};if(!gtrs.list.length||(i===0&&gtrs.list.length===1))gtrs.ref=g.l;
+$('gsave').onclick=()=>{if(!take)return;let n=$('gname').value.trim();n=(gtrs.list.find(g=>plain(g.n)===plain(n))||{n}).n;if(!n){$('gname').focus();return gsay('Ponle un nombre, por ejemplo "Strat, pastilla del puente".',true)}
+  const i=gtrs.list.findIndex(g=>g.n===n);if(i>=0&&!confirm('¿Cambio los datos de "'+n+'" por esta muestra nueva?'))return;
+  const g={n,l:Math.round(take.l*10)/10,b:take.b.map(v=>Math.round(v*10)/10),e:take.e};if(!gtrs.list.length||i===0)gtrs.ref=g.l;
   if(i>=0)gtrs.list[i]=g;else gtrs.list.push(g);gon=n;take=null;store('nux.gtr',gon);const ok=saveG();setSrc();gsay(ok?'"'+n+'" quedó guardada. El audio ya se borró.':'No pude guardar en este navegador.',!ok)};
 setSrc();
 function drawBlock(s){
@@ -688,10 +712,10 @@ function drawParam(d,p,redraw){
   show();r.append(k,p.n,o);return r}
 const near=(p,v)=>p.o.reduce((a,b)=>Math.abs(b[1]-v)<Math.abs(a[1]-v)?b:a)[1];
 function fixSw(d,s){for(const p of fxOf(d,s)[1])d[p.i]=p.o?near(p,d[p.i]):Math.min(100,d[p.i])}
-const live=f=>{if(ready&&!busy)f().catch(e=>say(e.message,true))};
+const live=f=>{if(ready&&!busy)(neu?neuOff():f()).catch(e=>say(e.message,true))};
 /* al arrastrar una perilla solo se manda el último valor */
 const dirty=new Set();let pumping=false;
-async function knob(i){if(!ready||busy)return;dirty.add(i);if(pumping)return;pumping=true;
+async function knob(i){if(!ready||busy)return;if(neu)return neuOff().catch(e=>say(e.message,true));dirty.add(i);if(pumping)return;pumping=true;
   try{while(dirty.size){const k=dirty.values().next().value;dirty.delete(k);await cc(CC[k],toCC(cur.d,k))}}catch(e){dirty.clear();say(e.message,true)}pumping=false}
 $('name').oninput=e=>cur.name=e.target.value;
 $('keep').onclick=()=>{const n=cur.name.trim()||'Sin nombre';cur.name=n;const i=lib.findIndex(s=>s.name===n);
