@@ -61,6 +61,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 #mixpic{grid-row:1/3;width:100%;height:64px;border-radius:8px;background:#0005}#mixpic path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
 .mt{display:grid;grid-template-columns:74px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:14px}.mt output{font-weight:700;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
 .bar{position:relative;height:12px;border-radius:6px;background:#0007}.bar b{position:absolute;inset:0 auto 0 0;width:calc(var(--n)*10%);border-radius:6px;background:var(--on)}.bar u{position:absolute;top:-4px;bottom:-4px;left:calc(var(--m)*10% - 1px);width:3px;border-radius:2px;background:#fff}
+#mixfoot{grid-column:1/-1;display:flex;gap:8px;align-items:center}#mixfoot>div{flex:1;min-width:0}#mixfoot button{flex:none;min-height:42px;padding:6px 13px;font-weight:650}
 #mdis b{background:var(--c)}#mvol.hot b{background:#ff4b3a}#mixsay{font-size:14px;font-weight:600}#mixsum{font-size:13px;color:var(--dim)}
 .rig{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px}
 .amp{border-radius:14px;padding:16px;background:var(--skin);box-shadow:inset 0 2px 0 #ffffff24,0 10px 22px #0006;display:flex;flex-direction:column;gap:14px}
@@ -133,7 +134,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
     <section id="mix" aria-label="Sonido completo"><svg id="mixpic" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="mt"><span>Volumen</span><i class="bar" id="mvol"><b></b><u></u></i><output id="mvoln"></output></div>
       <div class="mt"><span>Distorsión</span><i class="bar" id="mdis"><b></b></i><output id="mdisn"></output></div>
-      <div id="mixsay"></div><div id="mixsum"></div></section>
+      <div id="mixfoot"><div><div id="mixsay" role="status"></div><div id="mixsum"></div></div><button id="nstd" title="Mueve solo el Master hasta la meta">Estándar</button><button id="nsolo" title="Mueve solo el Master hasta el nivel de solo">Solo</button></div></section>
     <div id="edit"></div>
     <details id="key"><summary>Qué significan las siglas</summary><div>Primero la marca que evoca y después el estilo donde suele rendir mejor. FD-BL es Fender para blues.</div><dl id="keysty"></dl><dl id="keymark"></dl></details>
   </div>
@@ -499,7 +500,7 @@ function sumar(d){
   if(d[29]){const l=10*Math.log10(1+(d[32]/100)**2*.9);L+=l;steps.push(['Reverb',l])}
   const u=u1+u2;return{L,steps,dis:10*(1-1/(1+u*.42)),y,k:dB(ir-base)}}
 /* meta fija de volumen, la misma para todos los presets */
-const GOAL=6;
+const GOAL=6,SOLO=7;
 function mixPaint(){
   const d=cur.d,r=sumar(d),N=130,dt=.02,B=FS*dt,env=[],inp=[];
   for(let i=0;i<N;i++){let m=0,q=0;for(let j=i*B;j<(i+1)*B&&j<r.y.length;j++){m=Math.max(m,Math.abs(r.y[j]));q=Math.max(q,Math.abs(TEST[j]))}env.push(m*r.k);inp.push(q)}
@@ -513,8 +514,13 @@ function mixPaint(){
   const v=pts(r.L),m=GOAL,df=v-m;
   $('mvol').style.setProperty('--n',cap(v));$('mvol').style.setProperty('--m',cap(m));$('mvol').classList.toggle('hot',df>1);$('mvoln').value=one(cap(v));
   $('mdis').style.setProperty('--n',cap(r.dis));$('mdisn').value=one(cap(r.dis));
-  $('mixsay').textContent=Math.abs(df)<.35?'En la meta ('+GOAL+')':(df>0?'Baja ':'Sube ')+one(Math.abs(cap(v)-m))+' para llegar a la meta ('+GOAL+')';
+  const far=t=>Math.abs(v-t)<.35;
+  $('mixsay').textContent=far(m)?'En la meta ('+m+')':far(SOLO)?'En nivel de solo ('+SOLO+')':df<0&&d[11]>=100?'Master al tope. Faltan '+one(m-cap(v))+': sube el Level del IR':(df>0?'Baja ':'Sube ')+one(Math.abs(cap(v)-m))+' para llegar a la meta ('+m+')';
   $('mixsum').textContent=r.steps.filter(([,l],i)=>!i||Math.abs(l)>=.15).map(([n,l],i)=>i?n+' '+(l/3<-.05?'−':'+')+one(Math.abs(l/3)):n+' '+one(pts(l))).join(' · ')}
+/* normalizar: solo mueve el Master; todo lo demás es color y no se toca */
+function level(t){if(busy)return;const d=cur.d.slice();let lo=1,hi=100;while(lo<hi){d[11]=(lo+hi)>>1;pts(sumar(d).L)>=t?hi=d[11]:lo=d[11]+1}
+  if(lo>1){const e=v=>{d[11]=v;return Math.abs(pts(sumar(d).L)-t)};if(e(lo-1)<e(lo))lo--}cur.d[11]=lo;draw();knob(11)}
+$('nstd').onclick=()=>level(GOAL);$('nsolo').onclick=()=>level(SOLO);
 let mixT=0;const mixSoon=()=>{if(!mixT)mixT=requestAnimationFrame(()=>{mixT=0;mixPaint()})};
 function drawBlock(s){
   mixSoon();
