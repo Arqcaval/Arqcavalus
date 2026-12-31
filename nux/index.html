@@ -499,7 +499,7 @@ function sumar(d){
   if(d[29]){const l=10*Math.log10(1+(d[32]/100)**2*.9);L+=l;steps.push(['Reverb',l])}
   const u=u1+u2;return{L,steps,dis:10*(1-1/(1+u*.42)),y,k:dB(ir-base)}}
 /* meta fija de volumen, la misma para todos los presets */
-const GOAL=5;
+const GOAL=6;
 function mixPaint(){
   const d=cur.d,r=sumar(d),N=130,dt=.02,B=FS*dt,env=[],inp=[];
   for(let i=0;i<N;i++){let m=0,q=0;for(let j=i*B;j<(i+1)*B&&j<r.y.length;j++){m=Math.max(m,Math.abs(r.y[j]));q=Math.max(q,Math.abs(TEST[j]))}env.push(m*r.k);inp.push(q)}
