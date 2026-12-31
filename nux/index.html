@@ -119,7 +119,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
   <div>
     <h2>Mis presets</h2>
     <div id="pickbar"><select id="libsel" aria-label="Mis presets"></select><button class="del" id="libdel" aria-label="Borrar este preset">✕</button></div><div class="list" id="lib"></div>
-    <div class="tools"><button id="share">Compartir banco</button><button id="exp">Exportar banco</button><button id="imp">Importar banco</button></div>
+    <div class="tools"><button id="share">Compartir banco</button><button id="exp">Exportar banco</button><button id="imp">Importar banco</button><button id="alls">Todos a Medium</button><button id="allu" hidden>Deshacer Medium</button></div>
     <details id="sync"><summary>Sincronizar: <span id="syncst">apagado</span></summary>
       <div id="syncoff"><label for="synckey">Pega aquí tu clave de GitHub. Se queda solo en este navegador.</label>
         <input id="synckey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><div class="tools"><button id="syncgo">Activar</button></div></div>
@@ -542,6 +542,19 @@ function level(t){if(busy)return;const d=cur.d.slice(),v=fit(d,11,1,t),ir=d[18],
   const w=fit(d,18,ir,t);
   if(!confirm('El Master ya está al tope y el volumen llega a '+one(cap(v))+' de '+t+'.\n\n¿Subo también el Level del IR de '+db(ir)+' a '+db(d[18])+'? No cambia el color.'+(w<t-.2?'\n\nCon eso llega a '+one(cap(w))+'. Para llegar a '+t+' falta un poco de Gain, y ese lo subes tú.':'')))return;
   cur.d[18]=d[18];draw();knob(18)}
+/* empareja todo el banco; guarda cómo estaba para poder deshacer */
+$('alls').onclick=()=>{if(busy)return;const t=goals.v[1],un=[],out=[];let ir=0,short=0;
+  for(const s of lib){const d=s.d.slice();let v=fit(d,11,1,t);if(v<t-.2&&d[18]<100){v=fit(d,18,d[18],t);if(d[18]!==s.d[18])ir++}if(v<t-.2)short++;out.push(d);if(d[11]!==s.d[11]||d[18]!==s.d[18])un.push([s.name,s.d[11],s.d[18],d[11],d[18]])}
+  if(!un.length)return say('Todos tus presets ya están en Medium ('+t+').');
+  if(!confirm('Voy a poner en Medium ('+t+') '+(un.length>1?'los '+un.length+' presets':'1 preset')+' de tu banco que no están ahí'+(gcur()?', calculado con "'+gon+'"':'')+'.\n\nCambia el Master'+(ir?' y, en '+ir+', también el Level del IR':'')+'. El color no cambia. También se bajan los solos.'+(short?'\n\n'+short+(short>1?' no van':' no va')+' a llegar sin subir el Gain.':'')+'\n\nLos presets grabados en el NUX no se tocan. ¿Sigo?'))return;
+  lib.forEach((s,i)=>s.d=out[i]);if(lib[sel.lib]){fit(cur.d,11,1,t);if(pts(sumar(cur.d).L)<t-.2)fit(cur.d,18,cur.d[18],t)}
+  store('nux.undo',un);const ok=store('nux.lib',lib);draw();drawUndo();if(lib[sel.lib]){knob(11);knob(18)}
+  say(ok?'Listo: '+un.length+(un.length>1?' presets quedaron':' preset quedó')+' en Medium. Si no te gusta, toca Deshacer Medium.':'No pude guardarlo en este navegador.',!ok)};
+const drawUndo=()=>{const u=load('nux.undo',null);$('allu').hidden=!(Array.isArray(u)&&u.length)};
+$('allu').onclick=()=>{if(busy)return;const u=load('nux.undo',[]);if(!confirm('¿Regreso los volúmenes a como estaban antes de Todos a Medium? Los que ya arreglaste a mano se quedan.'))return;
+  let n=0;for(const[name,a,b,x,y]of u){const i=lib.findIndex(s=>s.name===name);if(i<0||lib[i].d[11]!==x||lib[i].d[18]!==y)continue;lib[i].d[11]=a;lib[i].d[18]=b;n++;if(sel.lib===i&&cur.d[11]===x&&cur.d[18]===y){cur.d[11]=a;cur.d[18]=b;knob(11);knob(18)}}
+  store('nux.undo',[]);store('nux.lib',lib);draw();drawUndo();say(n===1?'1 preset volvió a como estaba.':n+' presets volvieron a como estaban.')};
+drawUndo();
 function drawGoals(){
   $('mvol').querySelectorAll('u').forEach(u=>u.remove());goals.v.forEach((g,i)=>{const u=el('u',{className:i===1?'mid':''});u.style.setProperty('--m',g);$('mvol').append(u)});
   $('goals').replaceChildren(...GN.map((n,i)=>{const o=el('input',{type:'text',inputMode:'decimal',autocomplete:'off',maxLength:4,value:goals.v[i],title:'Toca para cambiar el nivel de '+n});o.setAttribute('aria-label','Nivel de '+n+', de 1 a 10');
