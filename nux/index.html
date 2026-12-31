@@ -57,6 +57,10 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 .k select{width:82px;margin:14px 0 13px;padding:6px 20px 6px 6px;font-size:13px;background-position:right 5px center;background-size:11px;background-color:#0004;border-color:#0006}
 .knobs{display:flex;flex-wrap:wrap;gap:12px 8px}
 /* ampli y caja */
+#gtr{margin:0 0 14px;padding:4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}#gtr summary{cursor:pointer;padding:9px 0;font-weight:600}#gnow{font-weight:400}#gtr[open]{padding-bottom:14px}
+.grow{display:flex;gap:8px;margin-bottom:10px}.grow select{flex:1;min-width:0;min-height:44px;font-size:16px}#gspec,#gwave{display:block;width:100%;height:84px;border-radius:8px;background:#0005}#gwave{height:64px}#gspec path,#gwave path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.gax{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:3px}.gkey{display:flex;gap:16px;font-size:13px;margin:4px 0 8px}.gkey i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.k1{background:#7fb8d6}.k2{background:var(--on)}
+#gsay{margin-top:9px;font-size:14px;color:var(--dim)}#gsay.bad{color:var(--warn)}#gnew{margin-top:10px}#gname{width:100%;margin-top:8px;background:#0004;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;color:var(--ink)}
 #mix{position:sticky;top:0;z-index:5;margin:0 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 18px #0007;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 16px;align-items:center}
 #mixpic{grid-row:1/3;width:100%;height:64px;border-radius:8px;background:#0005}#mixpic path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
 .mt{display:grid;grid-template-columns:74px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:14px}.mt output{font-weight:700;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
@@ -131,6 +135,17 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
       <button id="burn" class="main" disabled>Save en el NUX</button>
     </div>
     <div id="nuxbar"><h2>En el NUX</h2><div id="slots"></div><button id="rest" disabled>Volver a como estaba</button></div>
+    <details id="gtr"><summary>Mi guitarra: <span id="gnow"></span></summary>
+      <div class="grow"><select id="gsel" aria-label="Guitarra"></select><button class="del" id="gdel" aria-label="Borrar esta guitarra">✕</button></div>
+      <svg id="gspec" viewBox="0 0 200 60" preserveAspectRatio="none" role="img" aria-label="Graves, medios y agudos"></svg>
+      <div class="gax"><span>Graves</span><span>Medios</span><span>Agudos</span></div>
+      <div class="gkey"><span><i class="k1"></i>Tu guitarra</span><span><i class="k2"></i>Con el preset</span></div>
+      <div class="grow" id="gdevs" hidden><select id="gdev" aria-label="Entrada de audio"></select></div>
+      <div class="tools"><button id="grec">Grabar 20 segundos</button><button id="gup">Subir audio</button></div><input type="file" id="gfile" accept="audio/*,.m4a,.wav,.mp3" hidden>
+      <div id="gsay" role="status">Conecta la guitarra directo a la interfaz, sin efectos. Usa siempre la misma ganancia de entrada.</div>
+      <div id="gnew" hidden><svg id="gwave" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <input id="gname" maxlength="30" placeholder="Strat, pastilla del puente" aria-label="Nombre de la guitarra y pastilla"><div class="tools"><button id="gsave" class="main">Guardar datos</button><button id="gdrop">Descartar</button></div></div>
+    </details>
     <section id="mix" aria-label="Sonido completo"><svg id="mixpic" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="mt"><span>Volumen</span><i class="bar" id="mvol"><b></b></i><output id="mvoln"></output></div>
       <div class="mt"><span>Distorsión</span><i class="bar" id="mdis"><b></b></i><output id="mdisn"></output></div>
@@ -463,6 +478,7 @@ const TEST=(()=>{const y=new Float64Array(FS*1.6);let z=1;
   const pl=(t0,f,dur,a)=>{const N=Math.round(FS/f),n=Math.round(FS*dur),b=new Float64Array(n);for(let i=0;i<n;i++)b[i]=i<N?rnd(z++)*2-1:.498*(b[i-N]+b[Math.max(0,i-N-1)]);const o=Math.round(t0*FS);for(let i=0;i<n&&o+i<y.length;i++)y[o+i]+=b[i]*a};
   [82.4,123.5,164.8,207.7,246.9,329.6].forEach((f,i)=>pl(i*.008,f,.8,.28));[220,293.7,329.6,440,392].forEach((f,i)=>pl(.8+i*.16,f,.5,.42));
   const o=bq('lp',5200,0,bq('hp',75,0,y)),m=o.reduce((q,v)=>Math.max(q,Math.abs(v)),0);return gainBy(o,.35/m)})();
+let SRC=TEST;
 const satu=(x,g,as=0)=>{const o=Math.tanh(as);return x.map(v=>Math.tanh(v*g+as)-o)};
 /* aun saturado, más ganancia sigue sonando más fuerte: ajustado a lo que se oye en el NUX */
 const follow=(u,k)=>(1+u*2)**k;
@@ -492,7 +508,7 @@ const secs=v=>{const X=[0,25,50,75,100],Y=[.08,.161,.503,.74,1.197],i=Math.min(3
 /* 1 punto = 3 dB; 5 es el ampli con sus perillas de referencia */
 const pts=l=>5+l/3,cap=v=>Math.max(0,Math.min(10,v)),one=v=>(Math.round(v*10)/10).toFixed(1);
 function sumar(d){
-  const base=ampBase(d[9]),[e,u1]=d[3]?efxSim(TEST,d):[TEST,0],[y0]=d[3]?ampSim(TEST,d):[null],[y1,u2]=ampSim(e,d),steps=[],L0=loud(y0||y1)-base,L1=loud(y1)-base;
+  const base=ampBase(d[9]),[e,u1]=d[3]?efxSim(SRC,d):[SRC,0],[y0]=d[3]?ampSim(SRC,d):[null],[y1,u2]=ampSim(e,d),steps=[],L0=loud(y0||y1)-base,L1=loud(y1)-base;
   steps.push(['Amp',L0]);if(d[3])steps.push(['EFX',L1-L0]);let y=y1,L=L1;const ir=d[18]*.12-6;L+=ir;steps.push(['IR',ir]);
   if(d[19]&&(d[20]===5||d[20]===4)){const r=d[21]/100,q=d[22]/100*(d[20]===5?.96:.4),z=y.map((v,i)=>v*(1-q*(.5+.5*S(PI2*(1+r*8)*i/FS)))),l=loud(z)-loud(y);y=z;L+=l;steps.push(['Mod',l])}
   if(d[19]&&d[20]<4){const l=20*Math.log10(wide(d[d[20]===3?23:21]));L+=l;steps.push(['Mod',l])}
@@ -504,7 +520,7 @@ const GN=['Soft','Medium','Solo'],okGoals=g=>g&&Array.isArray(g.v)&&g.v.length==
 let goals=load('nux.goals',null);if(!okGoals(goals))goals={v:[4,5,5.5],t:0};
 function mixPaint(){
   const d=cur.d,r=sumar(d),N=130,dt=.02,B=FS*dt,env=[],inp=[];
-  for(let i=0;i<N;i++){let m=0,q=0;for(let j=i*B;j<(i+1)*B&&j<r.y.length;j++){m=Math.max(m,Math.abs(r.y[j]));q=Math.max(q,Math.abs(TEST[j]))}env.push(m*r.k);inp.push(q)}
+  for(let i=0;i<N;i++){let m=0,q=0;for(let j=i*B;j<(i+1)*B&&j<r.y.length;j++){m=Math.max(m,Math.abs(r.y[j]));q=Math.max(q,Math.abs(SRC[j]))}env.push(m*r.k);inp.push(q)}
   if(d[0]){const th=.12*(d[1]/100)**1.5;let g=1;for(let i=0;i<N;i++){g=inp[i]>th?1:g*(.15+.8*d[2]/100);env[i]*=g}}
   const wet=Array(N).fill(0);
   if(d[24]){const n=Math.max(1,Math.round(secs(Math.min(100,d[26]))/dt)),f=d[27]/100*.8;for(let q=1,a=d[28]/100;q<12&&a>.02;q++,a*=f)for(let i=q*n;i<N;i++)wet[i]=Math.max(wet[i],env[i-q*n]*a)}
@@ -516,6 +532,7 @@ function mixPaint(){
   $('mvol').style.setProperty('--n',cap(v));const nr=goals.v.reduce((a,g,i)=>Math.abs(v-g)<Math.abs(v-goals.v[a])?i:a,1),at=Math.abs(v-goals.v[nr])<.25?nr:-1;[...$('goals').children].forEach((c,i)=>c.classList.toggle('at',i===at));$('mvol').classList.toggle('hot',v>Math.max(...goals.v)+.5);$('mvoln').value=one(cap(v));
   $('mdis').style.setProperty('--n',cap(r.dis));$('mdisn').value=one(cap(r.dis));
   $('mixsay').textContent=at>=0?'En '+GN[at]+' ('+goals.v[at]+')':df<0&&d[11]>=100?'Master al tope. Faltan '+one(m-cap(v))+' para Medium: sube '+(d[18]>=100?'un poco el Gain':'el Level del IR'):(df>0?'Baja ':'Sube ')+one(Math.abs(cap(v)-m))+' para llegar a Medium ('+m+')';
+  if($('gtr').open)specPaint(r.y);
   $('mixsum').textContent=r.steps.filter(([,l],i)=>!i||Math.abs(l)>=.15).map(([n,l],i)=>i?n+' '+(l/3<-.05?'−':'+')+one(Math.abs(l/3)):n+' '+one(pts(l))).join(' · ')}
 /* normalizar: mueve el Master; si no alcanza, pide permiso para subir el Level del IR. Lo demás es color y no se toca */
 function fit(d,k,lo,t){let hi=100;const at=v=>{d[k]=v;return pts(sumar(d).L)},lo0=lo;while(lo<hi){const m=(lo+hi)>>1;at(m)>=t?hi=m:lo=m+1}
@@ -535,6 +552,73 @@ function drawGoals(){
     return el('div',{className:'goal'},el('button',{textContent:n,title:'Lleva el volumen a '+n,onclick:()=>level(goals.v[i])}),o)}));mixSoon()}
 let mixT=0;const mixSoon=()=>{if(!mixT)mixT=requestAnimationFrame(()=>{mixT=0;mixPaint()})};
 drawGoals();
+/* ---------- Mi guitarra ----------
+   El audio solo vive en memoria mientras se graba. Se guardan nombre, nivel, 20 bandas y una envolvente corta. */
+const BN=20,fc=k=>80*2**(k/3),NF=32768;
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let L=2;L<=n;L<<=1){const a=-PI2/L,wr=Math.cos(a),wi=S(a),H=L>>1;for(let i=0;i<n;i+=L){let cr=1,ci=0;for(let k=0;k<H;k++){const p=i+k,q=p+H,xr=re[q]*cr-im[q]*ci,xi=re[q]*ci+im[q]*cr;re[q]=re[p]-xr;im[q]=im[p]-xi;re[p]+=xr;im[p]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+/* energía por tercios de octava, solo de lo que suena */
+function bands(x){const M=4096,fr=[];for(let i=0;i+M<=x.length;i+=M/2){let p=0;for(let j=0;j<M;j++)p+=x[i+j]**2;fr.push([i,p])}
+  const top=Math.max(...fr.map(f=>f[1]),1e-12),P=new Float64Array(M/2);for(const[i,p]of fr){if(p<top*.001)continue;const re=new Float64Array(M),im=new Float64Array(M);for(let j=0;j<M;j++)re[j]=x[i+j]*(.5-.5*Math.cos(PI2*j/M));fft(re,im);for(let j=0;j<M/2;j++)P[j]+=re[j]**2+im[j]**2}
+  const o=Array.from({length:BN},(_,k)=>{const a=fc(k)*2**(-1/6)*M/FS,b=fc(k)*2**(1/6)*M/FS;let s=0;for(let j=Math.max(1,Math.round(a));j<=Math.max(Math.round(a),Math.min(M/2-1,Math.round(b)-1));j++)s+=P[j];return s}),T=o.reduce((a,b)=>a+b,0)||1;
+  return o.map(v=>Math.max(-60,10*Math.log10(v/T+1e-12)))}
+const active=x=>{const B=800,q=[];for(let i=0;i+B<=x.length;i+=B){let p=0;for(let j=0;j<B;j++)p+=x[i+j]**2;q.push(p/B)}const t=Math.max(...q,1e-12),a=q.filter(v=>v>t*.003);return a.length?10*Math.log10(a.reduce((s,v)=>s+v,0)/a.length+1e-12):-120};
+const envOf=x=>{const B=320,e=[];for(let i=0;i<80;i++){let m=0;for(let j=i*B;j<(i+1)*B&&j<x.length;j++)m=Math.max(m,Math.abs(x[j]));e.push(m)}const t=Math.max(...e,1e-9);return e.map(v=>Math.round(v/t*100))};
+const best=x=>{const n=TEST.length;if(x.length<=n){const y=new Float64Array(n);y.set(x);return y}const c=[0];for(let i=0;i<x.length;i++)c.push(c[i]+x[i]*x[i]);let b=0,m=-1;for(let i=0;i+n<=x.length;i+=800){const p=c[i+n]-c[i];if(p>m){m=p;b=i}}return x.slice(b,b+n)};
+const okG=g=>g&&typeof g.n==='string'&&typeof g.l==='number'&&isFinite(g.l)&&Array.isArray(g.b)&&g.b.length===BN&&g.b.every(v=>typeof v==='number'&&isFinite(v))&&Array.isArray(g.e)&&g.e.length===80&&g.e.every(v=>typeof v==='number'&&isFinite(v)),okGs=g=>g&&typeof g.t==='number'&&typeof g.ref==='number'&&Array.isArray(g.list)&&g.list.every(okG);
+let gtrs=load('nux.gtrs',null);if(!okGs(gtrs))gtrs={t:0,ref:0,list:[]};
+let gon=load('nux.gtr',''),take=null;const R0=rms(TEST),B0=bands(TEST),clampD=v=>Math.max(-12,Math.min(12,v));
+/* frase de prueba con el tono, el nivel y la dinámica de la guitarra guardada */
+function shape(g){let y=TEST;
+  for(let z=0;z<4;z++){const now=bands(y),df=g.b.map((v,k)=>Math.max(-24,Math.min(24,v-now[k]))),re=new Float64Array(NF),im=new Float64Array(NF);re.set(y);fft(re,im);
+    for(let i=0;i<=NF/2;i++){const u=Math.max(0,Math.min(BN-1,3*Math.log2(Math.max(1,i*FS/NF)/80))),a=Math.floor(u),b=Math.min(BN-1,a+1),q=dB(df[a]+(df[b]-df[a])*(u-a));re[i]*=q;im[i]*=q;if(i&&i<NF/2){re[NF-i]*=q;im[NF-i]*=q}}
+    for(let i=0;i<NF;i++)im[i]=-im[i];fft(re,im);y=new Float64Array(TEST.length);for(let i=0;i<y.length;i++)y[i]=re[i]/NF;
+    const e=envOf(y),k=e.map((v,i)=>Math.max(.1,Math.min(6,(g.e[i]+2)/(v+2))));y=y.map((v,i)=>{const u=Math.max(0,Math.min(79,i/320-.5)),a=Math.floor(u),b=Math.min(79,a+1);return v*(k[a]+(k[b]-k[a])*(u-a))})}
+  return gainBy(y,R0*dB(clampD(g.l-gtrs.ref))/(rms(y)||1))}
+const gcur=()=>gtrs.list.find(g=>g.n===gon);
+function setSrc(){const g=gcur();SRC=take?gainBy(take.seg,R0*dB(clampD(take.l-(gtrs.list.length?gtrs.ref:take.l)))/(rms(take.seg)||1)):g?shape(g):TEST;drawG();mixSoon()}
+const smooth=b=>'M'+b.map((v,k)=>(k*200/(BN-1)).toFixed(1)+' '+Math.max(3,Math.min(57,5+(-v-3)*1.35)).toFixed(1)).join('L');
+function specPaint(y){$('gspec').replaceChildren(svg('path',{d:smooth(take?take.b:gcur()?.b||B0),stroke:'#7fb8d6','stroke-width':2.4}),svg('path',{d:smooth(bands(y)),stroke:'#ffb454','stroke-width':2.4}))}
+const wave=(x,n=130)=>{const B=Math.max(1,Math.floor(x.length/n)),e=[];let t=1e-6;for(let i=0;i<n;i++){let m=0;for(let j=i*B;j<(i+1)*B&&j<x.length;j++)m=Math.max(m,Math.abs(x[j]));e.push(m);t=Math.max(t,m)}return'M'+e.map((v,i)=>{const q=Math.max(.4,27*v/t);return(i*2+1)+' '+(30-q).toFixed(1)+'V'+(30+q).toFixed(1)}).join('M')};
+const gsay=(t,bad)=>{$('gsay').textContent=t;$('gsay').classList.toggle('bad',!!bad)};
+function drawG(){$('gnow').textContent=take?'grabación sin guardar':gcur()?gon:'genérica';$('gsel').replaceChildren(el('option',{value:'',textContent:'Guitarra genérica'}),...gtrs.list.map(g=>el('option',{value:g.n,textContent:g.n})));$('gsel').value=gcur()?gon:'';$('gdel').disabled=!gcur();$('gnew').hidden=!take}
+const saveG=()=>{gtrs.t=Date.now();const ok=store('nux.gtrs',gtrs);if(onBank)onBank();return ok};
+$('gsel').onchange=e=>{take=null;gon=e.target.value;store('nux.gtr',gon);setSrc()};
+$('gdel').onclick=()=>{if(!gcur()||!confirm('¿Borrar los datos de "'+gon+'"?'))return;gtrs.list=gtrs.list.filter(g=>g.n!==gon);gon='';store('nux.gtr',gon);saveG();setSrc()};
+$('gtr').ontoggle=()=>mixSoon();
+/* pasa el audio a 16 kHz promediando; elige el canal que más suena */
+function taken(chs,rate){let c=chs[0],m=-1;for(const x of chs){let p=0;for(let i=0;i<x.length;i+=7)p+=x[i]*x[i];if(p>m){m=p;c=x}}
+  const q=rate/FS,n=Math.floor(c.length/q);if(n<FS*2)return gsay('Muy corto. Toca por lo menos 3 segundos.',true);
+  let pk=0,cl=0;for(let i=0;i<c.length;i++){const a=Math.abs(c[i]);if(a>pk)pk=a;if(a>.985)cl++}
+  let x=new Float64Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*q),b=Math.max(a+1,Math.floor((i+1)*q));let s=0;for(let j=a;j<b;j++)s+=c[j];x[i]=s/(b-a)}
+  x=bq('hp',60,0,x);const l=active(x);if(l<-62)return gsay('Casi no llega sonido. Revisa el cable, la entrada elegida y la ganancia de la interfaz.',true);
+  take={l,b:bands(x),seg:best(x)};take.e=envOf(take.seg);$('gwave').replaceChildren(svg('path',{d:wave(x),stroke:'#7fb8d6','stroke-width':2}));$('gname').value='';
+  gsay(cl>20?'La señal se pasó y se cortó en los picos. Baja un poco la ganancia de la interfaz y graba de nuevo.':'Mueve las perillas y mira el gráfico: ahora usa tu guitarra. Ponle nombre y guarda.',cl>20);setSrc()}
+let rec=null;const MIC=()=>navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
+async function devs(){try{const a=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.label),v=$('gdev').value;$('gdevs').hidden=a.length<2;$('gdev').replaceChildren(...a.map(d=>el('option',{value:d.deviceId,textContent:d.label})));if(a.some(d=>d.deviceId===v))$('gdev').value=v}catch{}}
+$('grec').onclick=async()=>{
+  if(rec)return rec.stop();
+  if(!MIC())return gsay('Este navegador no deja grabar. Usa Subir audio, o graba en la PC con Chrome.',true);
+  let st;$('grec').disabled=true;const dev=$('gdev').value,A={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};
+  try{st=await navigator.mediaDevices.getUserMedia({audio:dev?{...A,deviceId:{exact:dev}}:A})}catch(e){$('grec').disabled=false;return gsay(e.name==='NotFoundError'||e.name==='OverconstrainedError'?'No encuentro la entrada de audio. Conecta la interfaz y prueba otra vez.':'No me diste permiso para usar el audio, o el navegador no lo permite. También puedes usar Subir audio.',true)}
+  const ac=new(window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,2,2),L=[],R=[];let n=0,done=false;const max=20*ac.sampleRate;
+  try{await ac.resume()}catch{}devs();take=null;$('gnew').hidden=true;$('grec').disabled=false;$('grec').textContent='Parar';$('grec').classList.add('main');gsay('Grabando. Toca acordes, cuerdas sueltas y un solo.');
+  const join=a=>{const o=new Float32Array(n);let k=0;for(const x of a){o.set(x.subarray(0,Math.min(x.length,n-k)),k);k+=x.length;if(k>=n)break}return o};
+  const stop=()=>{if(done)return;done=true;rec=null;clearTimeout(gd);pr.onaudioprocess=null;try{src.disconnect();pr.disconnect()}catch{}st.getTracks().forEach(t=>t.stop());const sr=ac.sampleRate;ac.close().catch(()=>{});$('grec').textContent='Grabar 20 segundos';$('grec').classList.remove('main');
+    n=Math.min(n,max);if(!n){setSrc();return gsay('No llegó sonido. Prueba otra vez.',true)}taken([join(L),join(R)],sr)};
+  const gd=setTimeout(stop,24000);rec={stop};
+  pr.onaudioprocess=e=>{const b=e.inputBuffer;L.push(new Float32Array(b.getChannelData(0)));R.push(new Float32Array(b.getChannelData(b.numberOfChannels>1?1:0)));n+=b.length;$('grec').textContent='Parar ('+Math.max(0,Math.ceil((max-n)/ac.sampleRate))+')';if(n>=max)stop()};
+  src.connect(pr);pr.connect(ac.destination)};
+$('gup').onclick=()=>$('gfile').click();
+$('gfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;gsay('Leyendo el audio…');const ac=new(window.AudioContext||window.webkitAudioContext)();
+  try{const b=await ac.decodeAudioData(await f.arrayBuffer()),m=Math.min(b.length,60*b.sampleRate);taken(Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i).subarray(0,m)),b.sampleRate)}catch{gsay('No pude leer ese archivo. Prueba con WAV, MP3 o una nota de voz.',true)}ac.close().catch(()=>{})};
+$('gdrop').onclick=()=>{take=null;gsay('Grabación descartada.');setSrc()};
+$('gname').onkeydown=e=>{if(e.key==='Enter')$('gsave').click()};
+$('gsave').onclick=()=>{if(!take)return;const n=$('gname').value.trim();if(!n){$('gname').focus();return gsay('Ponle un nombre, por ejemplo "Strat, pastilla del puente".',true)}
+  const i=gtrs.list.findIndex(g=>g.n===n);if(i>=0&&!confirm('Ya tienes "'+n+'". ¿La reemplazo?'))return;
+  const g={n,l:Math.round(take.l*10)/10,b:take.b.map(v=>Math.round(v*10)/10),e:take.e};if(!gtrs.list.length||(i===0&&gtrs.list.length===1))gtrs.ref=g.l;
+  if(i>=0)gtrs.list[i]=g;else gtrs.list.push(g);gon=n;take=null;store('nux.gtr',gon);const ok=saveG();setSrc();gsay(ok?'"'+n+'" quedó guardada. El audio ya se borró.':'No pude guardar en este navegador.',!ok)};
+setSrc();
 function drawBlock(s){
   mixSoon();
   const d=cur.d,on=s.en==null||!!d[s.en],pic=s.n==='IR'?null:art(s,d);let cabp;let menu=null,box;
@@ -660,8 +744,8 @@ async function sync(){
   syncing=true;clearTimeout(timer);state('sincronizando…');
   try{
     for(let i=0;;i++){
-      const r=await gh(FILE);let remote=null,sha,rt=0;
-      if(r.ok){const j=await r.json();sha=j.sha;const c=JSON.parse(fromB64(j.content));if(!Array.isArray(c.sounds)||!c.sounds.every(okSound))throw Error('el banco en internet está dañado; no toqué nada');remote=c.sounds;if(okGoals(c.goals)&&c.goals.t>goals.t){goals=c.goals;store('nux.goals',goals);if(!$('goals').contains(document.activeElement))drawGoals()}rt=okGoals(c.goals)?c.goals.t:0}
+      const r=await gh(FILE);let remote=null,sha,rt=0,rg=0;
+      if(r.ok){const j=await r.json();sha=j.sha;const c=JSON.parse(fromB64(j.content));if(!Array.isArray(c.sounds)||!c.sounds.every(okSound))throw Error('el banco en internet está dañado; no toqué nada');remote=c.sounds;if(okGoals(c.goals)&&c.goals.t>goals.t){goals=c.goals;store('nux.goals',goals);if(!$('goals').contains(document.activeElement))drawGoals()}rt=okGoals(c.goals)?c.goals.t:0;if(okGs(c.guitars)&&c.guitars.t>gtrs.t){gtrs=c.guitars;store('nux.gtrs',gtrs);setSrc()}rg=okGs(c.guitars)?c.guitars.t:0}
       else if(r.status===401)throw Error('la clave venció o no es válida');
       else if(r.status===404){const t=await gh(API);if(!t.ok)throw Error('la clave no abre el repositorio nux-banco')}
       else throw Error('GitHub respondió '+r.status);
@@ -671,8 +755,8 @@ async function sync(){
         if(pick!=null){const k=lib.findIndex(s=>s.name===pick);sel=k<0?{}:{lib:k}}
         const f=onBank;onBank=null;store('nux.lib',lib);onBank=f;drawLib()}
       if(m.extra)say(m.extra>1?'Cambiaste '+m.extra+' presets en dos dispositivos a la vez. Guardé las dos versiones de cada uno.':'Cambiaste un preset en dos dispositivos a la vez. Guardé las dos versiones.');
-      if(!remote||!sameMap(want,asMap(remote))||goals.t>rt){
-        const w=await gh(FILE,{method:'PUT',body:JSON.stringify({message:'Banco NUX',content:toB64(JSON.stringify({app:'nux-sonidos',sounds:m.list,goals},null,1)),...(sha?{sha}:{})})});
+      if(!remote||!sameMap(want,asMap(remote))||goals.t>rt||gtrs.t>rg){
+        const w=await gh(FILE,{method:'PUT',body:JSON.stringify({message:'Banco NUX',content:toB64(JSON.stringify({app:'nux-sonidos',sounds:m.list,goals,guitars:gtrs})),...(sha?{sha}:{})})});
         if((w.status===409||w.status===422)&&i<3)continue;
         if(w.status===403||w.status===404)throw Error('la clave no tiene permiso de escritura (Contents: Read and write)');
         if(!w.ok)throw Error('GitHub respondió '+w.status)}
