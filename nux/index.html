@@ -95,11 +95,12 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
 .floor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px}
 .stomp{border-radius:12px;padding:13px 8px 15px;background:var(--fin,none),linear-gradient(#ffffff14,#00000038),var(--a);box-shadow:inset 0 2px 0 #ffffff38,0 9px 18px #0006;display:flex;flex-direction:column;align-items:center;gap:11px;--arc:#fff}
 .stomp .knobs{justify-content:center;flex:1;align-content:flex-start}
+.stomp .sty{position:static;margin-top:-3px}
 .stomp .top{display:flex;gap:9px;align-items:center;font-weight:700;font-size:16px}
 .led{width:12px;height:12px;border-radius:50%;background:#0007}
 .stomp.live .led{background:#ff4b3a;box-shadow:0 0 12px 2px #ff4b3a}
 .stomp:not(.live){filter:saturate(.25) brightness(.72)}
-.stomp>select{width:92%}
+.stomp>select{width:92%;text-overflow:ellipsis}
 .art{display:block;width:92%;height:62px;border-radius:7px;background:#0000004d}
 .art path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .cloth .art{width:100%;height:100%;min-height:78px;background:none}.cloth .art path{stroke:var(--face)}
@@ -167,7 +168,7 @@ select{appearance:none;-webkit-appearance:none;background:var(--arrow) no-repeat
       <div class="mt"><span>Distorsión</span><i class="bar" id="mdis"><b></b></i><output id="mdisn"></output></div>
       <div id="mixfoot"><div id="mixsay" role="status"></div><div id="mixsum"></div></div><div id="goals"></div></section>
     <div id="edit"></div>
-    <details id="key"><summary>Qué significan las siglas</summary><div>Primero la marca que evoca y después el estilo donde suele rendir mejor. FD-BL es Fender para blues.</div><dl id="keysty"></dl><dl id="keymark"></dl></details>
+    <details id="key"><summary>Qué significan las siglas</summary><div>Primero la marca que evoca y después el estilo donde suele rendir mejor. FD-BL es Fender para blues. En los efectos van solo los estilos: BL · RK es para blues y rock.</div><dl id="keysty"></dl><dl id="keymark"></dl></details>
   </div>
 </main>
 <script>
@@ -469,7 +470,11 @@ const STYLE={BL:'Blues',RK:'Rock',HR:'Hard rock',HM:'Heavy metal',PP:'Pop',IN:'I
 const AMPSTY='JZ BL CT IN RK RK HR HM HM RK RK FN FO'.split(' '),IRSTY='RK IN BL BL RK JZ CT HR RK RK FN FN RK FO FO FO FO PP CT'.split(' ');
 const code=(s,i)=>s.n==='Amp'?AMPMARK[i]+'-'+AMPSTY[i]:s.n==='IR'?IRMARK[i]+'-'+IRSTY[i]:'';
 const mark=(s,i)=>{const c=code(s,i),[m,y]=c.split('-'),t=MARK[m]+' para '+STYLE[y].toLowerCase(),e=el('span',{className:'mark',textContent:c,title:t});e.setAttribute('role','img');e.setAttribute('aria-label',t);return e};
-const tagOf=(s,i)=>code(s,i)&&' · '+code(s,i);
+/* uno o dos estilos donde más se usa cada efecto; * = cualquiera */
+const FXSTY={Gate:['HR HM'],EFX:['FN RK','BL RK','CT BL','FN RK','BL RK','BL RK','RK BL','*','RK IN','RK HR','CT RK','BL CT','RK HR','CT FN'],Mod:['FN RK','PP IN','IN PP','FN IN','BL RK','CT BL'],Delay:['BL IN','RK PP','IN PP','PP IN'],Reverb:['FN JZ','IN PP','PP RK','BL CT']};
+const fxSty=(s,i)=>{const c=FXSTY[s.n]&&FXSTY[s.n][i||0];return c==='*'?'Todos':c||''};
+const fxMark=(s,i)=>{const c=fxSty(s,i),t=c==='Todos'?'Para cualquier estilo':'Para '+c.split(' ').map(x=>STYLE[x].toLowerCase()).join(' y '),e=el('span',{className:'mark sty',textContent:c.replace(' ',' · '),title:t});e.setAttribute('role','img');e.setAttribute('aria-label',t);return e};
+const tagOf=(s,i)=>{const c=code(s,i)||fxSty(s,i);return c&&' · '+c};
 function cabinet(t,lv=.5){
   const c=CABS[t],root=(vb,label,...k)=>svg('svg',{class:'cabpic',viewBox:vb,role:'img','aria-label':label},...k);
   if(!c){const[u,w,l,top,edge]=BODY[t-CABS.length]||BODY[0],X=60,q=(a,y)=>(X+a)+' '+y;
@@ -825,7 +830,7 @@ function drawBlock(s){
     return box=el('div',{className:'cab'},el('div',{className:'plate'},el('b',{textContent:'IR'}),menu),pic2,el('div',{className:'size'},mark(s,d[s.ty]),size),knobs)}
   const foot=el('button',{className:'foot',textContent:s.n,disabled:busy,onclick:()=>{d[s.en]=d[s.en]?0:127;const v=!!d[s.en];box.classList.toggle('live',v);foot.setAttribute('aria-pressed',v);mixSoon();live(()=>cc(CC[s.en],toCC(d,s.en)))}});
   foot.setAttribute('aria-label','Prender o apagar '+s.n);foot.setAttribute('aria-pressed',on);
-  box=el('div',{className:'stomp'+(on?' live':'')},el('div',{className:'top'},el('span',{className:'led'}),s.n),...(menu?[menu]:[]),pic,knobs,foot);
+  box=el('div',{className:'stomp'+(on?' live':'')},el('div',{className:'top'},el('span',{className:'led'}),s.n),...(menu?[menu]:[]),pic,fxMark(s,s.ty==null?0:d[s.ty]),knobs,foot);
   box.style.setProperty('--a',LOOK[s.n][s.ty==null?0:d[s.ty]]||LOOK[s.n][0]);box.style.setProperty('--fin',FINISH[s.n]);return box}
 function drawParam(d,p,redraw){
   const r=el('div',{className:'k'});
